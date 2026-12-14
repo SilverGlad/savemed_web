@@ -947,6 +947,21 @@ void main() {
       find.byKey(const ValueKey('access-pharmacy-search')),
       'Central',
     );
+    final search = tester
+        .widget<IconButton>(
+          find.widgetWithIcon(IconButton, Icons.arrow_forward),
+        )
+        .onPressed!;
+    search();
+    search();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Farmacia Central'));
+    expect(authService.pharmacySearchCount, 1);
+    final searchField = find.byKey(const ValueKey('access-pharmacy-search'));
+    await tester.enterText(searchField, 'Outra farmácia');
+    await tester.pumpAndSettle();
+    expect(find.text('Farmacia Central'), findsNothing);
+    await tester.enterText(searchField, 'Central');
     await tester.tap(find.byTooltip('Buscar farmácia'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Farmacia Central'));
@@ -2434,6 +2449,7 @@ class _FakeAuthService extends AuthService {
   String? newPassword;
   PharmacyAccessRequest? accessRequest;
   int accessRequestCount = 0;
+  int pharmacySearchCount = 0;
   String? registeredCustomerEmail;
   String? registeredSellerEmail;
 
@@ -2530,7 +2546,10 @@ class _FakeAuthService extends AuthService {
   @override
   Future<List<PharmacySearchResult>> searchPharmaciesForAccess(
     String query,
-  ) async => pharmacySearchResults;
+  ) async {
+    pharmacySearchCount++;
+    return pharmacySearchResults;
+  }
 
   @override
   Future<String> requestPharmacyAccess(PharmacyAccessRequest request) async {

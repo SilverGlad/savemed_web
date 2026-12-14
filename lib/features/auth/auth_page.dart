@@ -1318,6 +1318,14 @@ class _RegisterCardState extends State<RegisterCard> {
           key: const ValueKey('access-pharmacy-search'),
           controller: pharmacySearchController,
           enabled: !_isSubmitting && !_isSearchingPharmacies,
+          onChanged: (_) {
+            if (!_hasSearchedPharmacies) return;
+            setState(() {
+              _hasSearchedPharmacies = false;
+              _pharmacyResults = const [];
+              _selectedPharmacy = null;
+            });
+          },
           textInputAction: TextInputAction.search,
           onFieldSubmitted: (_) => _searchPharmacies(),
           decoration: InputDecoration(
@@ -1473,6 +1481,8 @@ class _RegisterCardState extends State<RegisterCard> {
   }
 
   Future<void> _searchPharmacies() async {
+    if (_isSearchingPharmacies || _isSubmitting) return;
+
     final query = pharmacySearchController.text.trim();
     if (query.length < 2) {
       ScaffoldMessenger.of(context).showSnackBar(
