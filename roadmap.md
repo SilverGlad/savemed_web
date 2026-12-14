@@ -65,6 +65,10 @@ O teste limita a navegação ao preview local e intercepta a requisição de log
 Na recuperação de senha, os testes confirmam que acionamentos simultâneos não
 duplicam nem o pedido de código nem a redefinição. A entrega real por e-mail
 continua dependendo da configuração do relay.
+No PostgreSQL descartável, o teste HTTP da API validou cadastro de farmácia,
+login, recuperação com envio simulado, rejeição de código reutilizado e
+troca efetiva da senha. A suíte de integração passou com 26 testes. Esse
+resultado não comprova entrega pelo relay nem altera a revisão publicada.
 No cadastro, o teste impede confirmações de reenvio sobrepostas após falha
 de rede ou HTTP 503. Na solicitação de acesso a uma farmácia existente,
 dois acionamentos rápidos geram uma única chamada, sem pedir senha.
