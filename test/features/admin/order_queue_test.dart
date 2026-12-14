@@ -116,6 +116,37 @@ void main() {
     );
     mark();
     expect(service.markReadAttempts, 2);
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
+
+    auth
+      ..token = 'second-notification-test-token'
+      ..user = AppUser.fromJson({
+        'ID': 12,
+        'NAME': 'QA',
+        'EMAIL': 'qa@example.invalid',
+        'USER_ROLE': 'pharmacy_admin',
+        'PHARMACY_ID': 5,
+      });
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: auth,
+        child: MaterialApp(
+          home: Scaffold(body: OrderQueuePage(service: service, pharmacyId: 5)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final loads = service.notificationLoads;
+    await tester.tap(find.byTooltip('Notificações de pedidos'));
+    auth.token = 'third-notification-test-token';
+    await tester.pumpAndSettle();
+    expect(service.notificationLoads, loads);
+    expect(
+      find.text('Entre novamente para consultar os avisos.'),
+      findsOneWidget,
+    );
     await tester.pumpWidget(const SizedBox());
   });
 
