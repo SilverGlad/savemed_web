@@ -149,6 +149,17 @@ O build padrão recompilado em `build/web` passou no mesmo teste com
 O bundle local versionado é `main.05706ea3f17029104eb9c42b1e3795ff0b13a20688db7cf08052201829a3441f.dart.js`;
 nenhum arquivo foi publicado nesse teste.
 
+O candidato Web do commit `cf5ce67` compilou em `build/web-roadmap`
+com base `/savemed/` e versão `1.1.0+7`. O smoke no Chrome e no Edge confirmou
+as rotas de login e recuperação, uma requisição por ação, preservação
+dos campos e anúncio acessível do código de suporte em resposta 503.
+As respostas foram interceptadas no navegador: contas reais, entrega de
+e-mail e compatibilidade com os binários publicados seguem em aberto.
+Após aplicar o nome com SHA-256 ao JavaScript, foi conferida a correspondência
+entre o conteúdo e a referência no bootstrap. O mesmo smoke passou no Chrome
+com o artefato empacotado. O job `browser-semantics` passou na execução
+`49372150197`; o job Windows ainda não havia concluído.
+
 - [ ] Homologar a sondagem HTTP de inicialização do Cloud Run para evitar
   receber tráfego antes de o banco estar pronto. A revisão `00092-miy` usa
   TCP em `8080`; `server.js` abre a porta antes de inicializar o banco, e
