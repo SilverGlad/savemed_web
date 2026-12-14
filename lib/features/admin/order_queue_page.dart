@@ -408,7 +408,10 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
     content: SizedBox(
       width: 420,
       child: !_sessionIsCurrent
-          ? const Text('Entre novamente para consultar os avisos.')
+          ? Semantics(
+              liveRegion: true,
+              child: const Text('Entre novamente para consultar os avisos.'),
+            )
           : FutureBuilder<List<Map<String, dynamic>>>(
               future: _items,
               builder: (context, snapshot) {

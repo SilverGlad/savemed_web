@@ -48,6 +48,7 @@ void main() {
     tester,
   ) async {
     await tester.binding.setSurfaceSize(const Size(320, 480));
+    final semantics = tester.ensureSemantics();
     addTearDown(() => tester.binding.setSurfaceSize(null));
     SharedPreferences.setMockInitialValues({});
     TokenStorage.resetForTesting();
@@ -110,6 +111,17 @@ void main() {
     await auth.expireSession();
     await tester.pumpAndSettle();
     expect(find.text('Novo pedido #42'), findsNothing);
+    final expiredNotice = find.bySemanticsLabel(
+      'Entre novamente para consultar os avisos.',
+    );
+    expect(
+      tester
+          .getSemantics(expiredNotice)
+          .getSemanticsData()
+          .flagsCollection
+          .isLiveRegion,
+      isTrue,
+    );
     expect(
       find.text('Entre novamente para consultar os avisos.'),
       findsOneWidget,
@@ -148,6 +160,7 @@ void main() {
       findsOneWidget,
     );
     await tester.pumpWidget(const SizedBox());
+    semantics.dispose();
   });
 
   setUpAll(() async {
