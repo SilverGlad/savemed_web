@@ -214,4 +214,56 @@ void main() {
       ),
     );
   });
+
+  testWidgets('a write times out without being replayed', (tester) async {
+    final response = Completer<http.Response>();
+    var requests = 0;
+    replaceClient(
+      MockClient((_) {
+        requests++;
+        return response.future;
+      }),
+    );
+
+    final result = expectLater(
+      ApiClient.post('/inventory', {'quantity': 1}),
+      throwsA(
+        isA<ApiConnectionException>().having(
+          (error) => error.kind,
+          'kind',
+          ApiConnectionFailure.timeout,
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(ApiClient.requestTimeout);
+    await result;
+    response.complete(http.Response('{}', 201));
+    await tester.pump();
+    expect(requests, 1);
+  });
+
+  test('a new request succeeds after the connection is restored', () async {
+    var online = false;
+    var requests = 0;
+    replaceClient(
+      MockClient((_) async {
+        requests++;
+        if (!online) throw http.ClientException('offline');
+        return http.Response('[]', 200);
+      }),
+    );
+
+    await expectLater(
+      ApiClient.get('/inventory/highlights'),
+      throwsA(isA<ApiConnectionException>()),
+    );
+    expect(requests, 1);
+
+    online = true;
+    final response = await ApiClient.get('/inventory/highlights');
+    expect(response.statusCode, 200);
+    expect(response.body, '[]');
+    expect(requests, 2);
+  });
 }

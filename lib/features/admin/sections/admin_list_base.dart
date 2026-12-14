@@ -94,7 +94,7 @@ abstract class _AdminListPageState<T extends _AdminListPage, I>
       return true;
     } catch (e) {
       if (!hasCurrentAdminSession) return false;
-      messenger.showSnackBar(SnackBar(content: Text(_cleanError(e))));
+      messenger.showSnackBar(SnackBar(content: Text(_adminWriteError(e))));
       return false;
     }
   }

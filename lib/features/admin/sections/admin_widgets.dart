@@ -1155,7 +1155,7 @@ class _AdminFormDialogState extends State<_AdminFormDialog> {
       if (!mounted) return;
       setState(() {
         saving = false;
-        saveError = _cleanError(error);
+        saveError = _adminWriteError(error);
       });
       return;
     }
@@ -1275,6 +1275,14 @@ double? _toDouble(String value) {
 int? _asInt(Object? value) {
   if (value is int) return value;
   return int.tryParse(value?.toString() ?? '');
+}
+
+String _adminWriteError(Object error) {
+  if (error is ApiConnectionException &&
+      error.kind == ApiConnectionFailure.timeout) {
+    return 'Não foi possível confirmar se a alteração foi salva. Confira a lista antes de tentar novamente.';
+  }
+  return _cleanError(error);
 }
 
 String _cleanError(Object error) {

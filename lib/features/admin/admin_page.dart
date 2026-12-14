@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:savemed/core/api/api_error_message.dart';
+import 'package:savemed/core/api/api_client.dart';
 import 'package:savemed/core/auth/user_role.dart';
 import 'package:savemed/core/controllers/auth_controller.dart';
 import 'package:savemed/core/domain/order_status.dart';

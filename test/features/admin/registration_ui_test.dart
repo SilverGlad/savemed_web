@@ -9,6 +9,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:savemed/core/auth/user_role.dart';
 import 'package:savemed/core/api/api_response.dart';
+import 'package:savemed/core/api/api_client.dart';
 import 'package:savemed/core/controllers/auth_controller.dart';
 import 'package:savemed/core/services/admin_service.dart';
 import 'package:savemed/core/theme/app_theme.dart';
@@ -678,7 +679,10 @@ void main() {
       final service = _FormService()
         ..saveGate = gate.future
         ..saveError = fails
-            ? const ApiResponseException('Unavailable', 503)
+            ? const ApiConnectionException(
+                'Timeout',
+                kind: ApiConnectionFailure.timeout,
+              )
             : null;
       await mount(tester, service, 390);
       await openSection(tester, 'Categorias');
@@ -701,6 +705,7 @@ void main() {
       await tester.pumpAndSettle();
       if (fails) {
         expect(find.byType(AlertDialog), findsOneWidget);
+        expect(find.textContaining('Confira a lista antes'), findsOneWidget);
         expect(
           tester.widget<TextField>(input('Nome')).controller!.text,
           'Categoria em andamento',

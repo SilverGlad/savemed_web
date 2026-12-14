@@ -1032,6 +1032,9 @@ Reexecução local em 03/10/2026 do comando browser completo do workflow: perman
   Também preserva o último catálogo durante atualização offline na mesma sessão.
   Testes verificam recuperação após reconexão simulada e layout/retry em 320 px
   com texto a 200%; o estado é anunciado como região dinâmica na árvore semântica.
+- [x] Cobrir perda e retorno da conexão simulados e timeout de gravação sem
+  reenvio automático. No gestor, os campos ficam preservados e o aviso
+  orienta conferir a lista antes de reenviar uma operação de resultado incerto.
 - [ ] Validar latência real, perda/restauração da rede e persistência offline nos
   fluxos completos em dispositivos e contra a API de homologação.
   Enderecos do cliente: consulta antiga nao substitui dados de outro usuario;
