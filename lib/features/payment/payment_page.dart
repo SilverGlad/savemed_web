@@ -166,13 +166,19 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
     final expiry = _pixExpiresAt;
     if (expiry == null || _pixQrCode == null) return;
     final remaining = expiry.difference(DateTime.now());
-    _pixExpiryTimer = Timer(remaining.isNegative ? Duration.zero : remaining, () {
-      if (!mounted || !_paymentPending || !_pixGenerated) return;
-      setState(() {
-        _pixQrCode = null;
-        _statusMessage =
-            'O código Pix expirou. Aguarde a confirmação antes de tentar novamente.';
-      });
+    if (remaining <= Duration.zero) {
+      _hideExpiredPix();
+      return;
+    }
+    _pixExpiryTimer = Timer(remaining, _hideExpiredPix);
+  }
+
+  void _hideExpiredPix() {
+    if (!mounted || !_paymentPending || !_pixGenerated) return;
+    setState(() {
+      _pixQrCode = null;
+      _statusMessage =
+          'O código Pix expirou. Aguarde a confirmação antes de tentar novamente.';
     });
   }
 
