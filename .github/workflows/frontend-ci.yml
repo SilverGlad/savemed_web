@@ -27,9 +27,9 @@ jobs:
           set -euo pipefail
           [[ "$#" == 5 && "$1" == -q && "$2" == -o && "$4" == -d ]]
           mkdir -p "$5"
-          archive="$(cygpath -au "$3")"
-          cd "$5"
-          tar.exe -xf - < "$archive"
+          export SAVEMED_ZIP_SOURCE="$(cygpath -aw "$3")"
+          export SAVEMED_ZIP_DESTINATION="$(cygpath -aw "$5")"
+          pwsh -NoProfile -Command 'Expand-Archive -LiteralPath $env:SAVEMED_ZIP_SOURCE -DestinationPath $env:SAVEMED_ZIP_DESTINATION -Force -ErrorAction Stop'
           EOF
             chmod +x "$bin/unzip"
             cygpath -w "$bin" >> "$GITHUB_PATH"
