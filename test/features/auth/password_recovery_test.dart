@@ -67,7 +67,13 @@ void main() {
       'teste-seguro-2026',
     );
     await tester.ensureVisible(find.text('Redefinir senha'));
-    await tester.tap(find.text('Redefinir senha'));
+    final reset = tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Redefinir senha'),
+        )
+        .onPressed!;
+    reset();
+    reset();
     await tester.pumpAndSettle();
 
     expect(service.resetRequests, [
@@ -220,6 +226,31 @@ void main() {
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('recovery ignores a duplicate code request before rebuild', (
+    tester,
+  ) async {
+    final service = _RecoveryAuthService();
+    await tester.pumpWidget(MaterialApp(home: AuthPage(authService: service)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('forgot-email')),
+      'qa@example.com',
+    );
+    final send = tester
+        .widget<FilledButton>(
+          find.widgetWithText(FilledButton, 'Enviar código'),
+        )
+        .onPressed!;
+    send();
+    send();
+    await tester.pumpAndSettle();
+
+    expect(service.forgotEmails, ['qa@example.com']);
+    expect(find.byKey(const ValueKey('forgot-code')), findsOneWidget);
   });
 
   testWidgets('failed resend preserves the current recovery data', (

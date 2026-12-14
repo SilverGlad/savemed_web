@@ -48,6 +48,9 @@ No login, o frontend bloqueia um segundo envio enquanto a resposta está
 pendente. O teste de interface simula HTTP 503, confirma código de suporte
 sem detalhes internos, preservação dos campos e nova tentativa explícita.
 Essa proteção não elimina a indisponibilidade durante a inicialização da API.
+Na recuperação de senha, os testes confirmam que acionamentos simultâneos não
+duplicam nem o pedido de código nem a redefinição. A entrega real por e-mail
+continua dependendo da configuração do relay.
 Na revisão publicada, uma checagem sem sessão recebeu HTTP 401 em
 `/api/users/me`, `/api/notifications/1`, `/api/orders/financial-summary`
 e `/api/users/pharmacy/1`, com `/health` saudável. Isso confirma a

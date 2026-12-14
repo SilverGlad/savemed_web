@@ -665,6 +665,8 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
   }
 
   Future<void> _handleSendCode() async {
+    if (_sendingCode || _resettingPassword) return;
+
     final messenger = ScaffoldMessenger.of(context);
     final email = _emailController.text.trim();
     final isResending = _codeSent;
@@ -718,6 +720,8 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
   }
 
   Future<void> _handleResetPassword() async {
+    if (_sendingCode || _resettingPassword) return;
+
     final messenger = ScaffoldMessenger.of(context);
 
     if (!(_formKey.currentState?.validate() ?? false)) return;
