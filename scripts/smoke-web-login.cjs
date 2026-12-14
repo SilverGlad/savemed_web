@@ -11,7 +11,7 @@ async function main() {
       viewport: { width: 390, height: 844 },
       serviceWorkers: 'block',
     });
-    let requests = 0;
+    const attempts = [];
     await context.route('**/*', (route) => {
       const request = route.request();
       const destination = new URL(request.url());
@@ -20,14 +20,15 @@ async function main() {
       }
       if (!request.isNavigationRequest() &&
           destination.pathname === '/api/users/login' && request.method() === 'POST') {
-        requests++;
+        attempts.push(request.postData());
+        const supportCode = `qa-browser-503-${attempts.length}`;
         return route.fulfill({
           status: 503,
           contentType: 'application/json',
           headers: {
             'access-control-allow-origin': '*',
             'access-control-expose-headers': 'x-request-id',
-            'x-request-id': 'qa-browser-503',
+            'x-request-id': supportCode,
           },
           body: JSON.stringify({ error: 'internal qa detail' }),
         });
@@ -43,11 +44,18 @@ async function main() {
     await page.keyboard.press('Tab');
     await page.keyboard.type('local-test-password');
     await page.keyboard.press('Enter');
-    await page.locator('[aria-live="polite"]').filter({ hasText: 'qa-browser-503' })
+    const announcement = page.locator('[aria-live="polite"]');
+    await announcement.filter({ hasText: 'qa-browser-503-1' })
       .first().waitFor({ state: 'attached' });
-    assert.equal(requests, 1);
+    assert.equal(attempts.length, 1);
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await announcement.filter({ hasText: 'qa-browser-503-2' })
+      .first().waitFor({ state: 'attached' });
+    assert.equal(attempts.length, 2);
+    assert.ok(attempts[0] !== null && attempts[0] === attempts[1],
+      'Manual retry should preserve the form data');
     assert.equal(await page.getByText('internal qa detail').count(), 0);
-    console.log('Web login smoke passed: one request and accessible support code.');
+    console.log('Web login smoke passed: one request per action, preserved fields, accessible support codes.');
   } finally {
     await browser.close();
   }
