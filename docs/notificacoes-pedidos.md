@@ -11,6 +11,8 @@ O aviso imediato na fila aberta continua independente do e-mail.
 A ação **Marcar como lida** ignora acionamentos repetidos enquanto a solicitação
 está em andamento. Se a gravação falhar, o aviso permanece disponível para
 uma nova tentativa manual. O teste Flutter cobre esse cenário em 320 px.
+Se a sessão expirar ou mudar com o diálogo aberto, os avisos da conta anterior
+são ocultados, e o diálogo não envia novas ações para aquela conta.
 
 Antes de ativar em produção, validar o relay SMTP em homologação e publicar a
 versão compatível de `deploy/send-reset-email.php`. Agendar a execução periódica

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +48,7 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(320, 480));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final auth = AuthController()
+      ..token = 'notification-test-token'
       ..user = AppUser.fromJson({
         'ID': 12,
         'NAME': 'QA',
@@ -98,6 +101,15 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+    unawaited(auth.expireSession());
+    await tester.pumpAndSettle();
+    expect(find.text('Novo pedido #42'), findsNothing);
+    expect(
+      find.text('Entre novamente para consultar os avisos.'),
+      findsOneWidget,
+    );
+    mark();
+    expect(service.markReadAttempts, 2);
     await tester.pumpWidget(const SizedBox());
   });
 

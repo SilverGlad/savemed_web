@@ -356,19 +356,33 @@ class _OrderQueuePageState extends State<OrderQueuePage>
     );
   }
 
-  Future<void> _showNotifications(int userId) => showDialog<void>(
-    context: context,
-    builder: (_) =>
-        _OrderNotificationsDialog(service: widget.service, userId: userId),
-  );
+  Future<void> _showNotifications(int userId) async {
+    final auth = context.read<AuthController>();
+    final token = auth.token;
+    if (token == null || auth.user?.id != userId) return;
+    final service = widget.service;
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _OrderNotificationsDialog(
+        service: service,
+        userId: userId,
+        auth: auth,
+        token: token,
+      ),
+    );
+  }
 }
 
 class _OrderNotificationsDialog extends StatefulWidget {
   final AdminService service;
   final int userId;
+  final AuthController auth;
+  final String token;
   const _OrderNotificationsDialog({
     required this.service,
     required this.userId,
+    required this.auth,
+    required this.token,
   });
 
   @override
@@ -378,58 +392,68 @@ class _OrderNotificationsDialog extends StatefulWidget {
 class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
   final _markingRead = <int>{};
   late var _items = widget.service.listNotifications(widget.userId);
+  bool get _sessionIsCurrent =>
+      widget.auth.token == widget.token &&
+      widget.auth.user?.id == widget.userId;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.auth,
+    builder: (context, _) => _buildDialog(context),
+  );
+
+  Widget _buildDialog(BuildContext context) => AlertDialog(
     title: const Text('Notificações'),
     scrollable: true,
     content: SizedBox(
       width: 420,
-      child: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _items,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(
-              heightFactor: 2,
-              child: CircularProgressIndicator(),
-            );
-          }
-          if (snapshot.hasError) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Não foi possível carregar os avisos.'),
-                TextButton.icon(
-                  onPressed: _reload,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Tentar novamente'),
-                ),
-              ],
-            );
-          }
-          final items = snapshot.data!;
-          if (items.isEmpty) return const Text('Nenhuma notificação.');
-          return Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final item in items)
-                ListTile(
-                  title: Text(item['MESSAGE']?.toString() ?? ''),
-                  trailing: item['IS_READ'] == true || item['ID'] is! int
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.done),
-                          tooltip: 'Marcar como lida',
-                          onPressed: _markingRead.contains(item['ID'])
-                              ? null
-                              : () => _markRead(item['ID'] as int),
-                        ),
-                ),
-            ],
-          );
-        },
-      ),
+      child: !_sessionIsCurrent
+          ? const Text('Entre novamente para consultar os avisos.')
+          : FutureBuilder<List<Map<String, dynamic>>>(
+              future: _items,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState != ConnectionState.done) {
+                  return const Center(
+                    heightFactor: 2,
+                    child: CircularProgressIndicator(),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Não foi possível carregar os avisos.'),
+                      TextButton.icon(
+                        onPressed: _reload,
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Tentar novamente'),
+                      ),
+                    ],
+                  );
+                }
+                final items = snapshot.data!;
+                if (items.isEmpty) return const Text('Nenhuma notificação.');
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final item in items)
+                      ListTile(
+                        title: Text(item['MESSAGE']?.toString() ?? ''),
+                        trailing: item['IS_READ'] == true || item['ID'] is! int
+                            ? null
+                            : IconButton(
+                                icon: const Icon(Icons.done),
+                                tooltip: 'Marcar como lida',
+                                onPressed: _markingRead.contains(item['ID'])
+                                    ? null
+                                    : () => _markRead(item['ID'] as int),
+                              ),
+                      ),
+                  ],
+                );
+              },
+            ),
     ),
     actions: [
       TextButton(
@@ -440,19 +464,20 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
   );
 
   void _reload() {
+    if (!_sessionIsCurrent) return;
     setState(() {
       _items = widget.service.listNotifications(widget.userId);
     });
   }
 
   Future<void> _markRead(int id) async {
-    if (!_markingRead.add(id)) return;
+    if (!_sessionIsCurrent || !_markingRead.add(id)) return;
     setState(() {});
     try {
       await widget.service.markNotificationRead(id);
       if (mounted) _reload();
     } catch (_) {
-      if (mounted) {
+      if (mounted && _sessionIsCurrent) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(
           const SnackBar(content: Text('Não foi possível marcar como lida.')),
         );
