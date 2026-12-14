@@ -6,6 +6,16 @@ import 'package:savemed/core/api/api_response.dart';
 
 void main() {
   group('ApiErrorMessage', () {
+    test('429 tells the user to wait without showing server details', () {
+      expect(
+        ApiErrorMessage.forUser(
+          const ApiResponseException('Internal rate limiter details', 429),
+          fallback: 'Falha',
+        ),
+        'Muitas tentativas. Aguarde antes de tentar novamente.',
+      );
+    });
+
     test('503 preserves the support code without displaying the body', () {
       final response = http.Response(
         '{"error":"database initialization pending"}',

@@ -22,6 +22,9 @@ abstract final class ApiErrorMessage {
       if (error.isForbidden) {
         return 'Você não tem permissão para realizar esta ação.';
       }
+      if (error.statusCode == 429) {
+        return 'Muitas tentativas. Aguarde antes de tentar novamente.';
+      }
       if (error.isServerError) {
         return _withSupportCode(
           'Serviço temporariamente indisponível. Tente novamente em instantes.',

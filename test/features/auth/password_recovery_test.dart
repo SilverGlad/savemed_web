@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savemed/core/api/api_response.dart';
 import 'package:savemed/core/services/auth_service.dart';
 import 'package:savemed/core/theme/app_theme.dart';
 import 'package:savemed/features/auth/auth_page.dart';
@@ -228,6 +229,34 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('rate limited recovery keeps the email and does not retry', (
+    tester,
+  ) async {
+    final service = _RecoveryAuthService(
+      codeRequestError: const ApiResponseException(
+        'Internal limiter detail',
+        429,
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(home: AuthPage(authService: service)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
+    final email = find.byKey(const ValueKey('forgot-email'));
+    await tester.enterText(email, 'qa@example.invalid');
+    await tester.tap(find.text('Enviar código'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Muitas tentativas. Aguarde antes de tentar novamente.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Internal limiter detail'), findsNothing);
+    expect(find.byKey(const ValueKey('forgot-code')), findsNothing);
+    expect(find.text('qa@example.invalid'), findsOneWidget);
+    expect(service.forgotEmails, ['qa@example.invalid']);
+  });
+
   testWidgets('recovery ignores a duplicate code request before rebuild', (
     tester,
   ) async {
@@ -320,16 +349,19 @@ class _RecoveryAuthService extends AuthService {
   _RecoveryAuthService({
     this.failCodeRequest = false,
     this.failCodeRequestOnAttempt,
+    this.codeRequestError,
   });
 
   final bool failCodeRequest;
   final int? failCodeRequestOnAttempt;
+  final Object? codeRequestError;
   final List<String> forgotEmails = [];
   final List<({String email, String code, String password})> resetRequests = [];
 
   @override
   Future<String> forgotPassword({required String email}) async {
     forgotEmails.add(email);
+    if (codeRequestError case final error?) throw error;
     if (failCodeRequest || failCodeRequestOnAttempt == forgotEmails.length) {
       throw Exception('smtp indisponível');
     }
