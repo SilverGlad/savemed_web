@@ -48,18 +48,24 @@ async function main() {
     await page.keyboard.type('local-test-password');
     await page.keyboard.press('Enter');
     const announcement = page.locator('[aria-live="polite"]');
-    await announcement.filter({ hasText: 'qa-browser-503-1' })
+    const firstError = announcement.filter({ hasText: 'qa-browser-503-1' });
+    await firstError
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 1);
     const login = page.getByRole('button', { name: 'Entrar', exact: true });
+    const waitForDismissal = (message) => page.getByText(message, { exact: false })
+      .first().waitFor({ state: 'detached' });
+    await waitForDismissal('qa-browser-503-1');
     await login.click();
     await announcement.filter({ hasText: 'Verifique sua internet' })
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 2);
+    await waitForDismissal('Verifique sua internet');
     await login.click();
     await announcement.filter({ hasText: 'qa-browser-503-3' })
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 3);
+    await waitForDismissal('qa-browser-503-3');
     await login.click();
     await announcement.filter({ hasText: 'Email ou senha incorretos' })
       .first().waitFor({ state: 'attached' });
