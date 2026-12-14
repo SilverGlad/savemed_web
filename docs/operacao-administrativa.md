@@ -11,6 +11,20 @@
 A API sempre aplica papel e `PHARMACY_ID`; ocultar um controle no frontend nao e
 considerado autorizacao.
 
+## Redefinição de senha
+
+Use a ação de redefinir senha na lista de usuários quando for necessário
+alterar a senha diretamente pelo gestor. O administrador geral pode atuar
+entre farmácias; o administrador de farmácia segue o escopo imposto pela API.
+Comunique a nova senha ao titular por um canal seguro e não a inclua em
+chamados ou registros de auditoria.
+
+Em PostgreSQL descartável, um administrador de outra farmácia recebeu 403.
+A redefinição pelo administrador geral permitiu o login com a senha nova e
+gerou um único evento com o autor, a conta afetada, a farmácia e o ID da
+requisição, sem armazenar a senha no evento. Essa validação não dependeu de
+e-mail e não comprova o envio de códigos pelo relay de produção.
+
 ## Exclusao e historico
 
 O painel de usuários oferece inativação, não exclusão individual. Produtos,
