@@ -1021,6 +1021,8 @@ void main() {
     await tester.ensureVisible(pay);
     await tester.tap(pay);
     await tester.pump();
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pump(const Duration(milliseconds: 1));
     expect(find.textContaining('O código Pix expirou.'), findsOneWidget);
     expect(find.text('Copiar código Pix'), findsNothing);

@@ -38,6 +38,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   String? _statusMessage;
   Timer? _paymentPollingTimer;
   Timer? _pixExpiryTimer;
+  DateTime? _pixExpiresAt;
   CardController? _cardController;
 
   bool get _usesCard =>
@@ -55,7 +56,10 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) return;
+    if (state == AppLifecycleState.resumed) {
+      _schedulePixExpiry();
+      return;
+    }
     final hasCardDetails =
         _cardController?.selected != null ||
         (_cardController?.cards.isNotEmpty ?? false);
@@ -89,6 +93,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
     _pixExpiryTimer?.cancel();
     _pixGenerated = false;
     _pixQrCode = null;
+    _pixExpiresAt = null;
   }
 
   void _startPaymentPolling() {
@@ -117,6 +122,8 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
         setState(() {
           _paymentPending = false;
           _pixGenerated = false;
+          _pixQrCode = null;
+          _pixExpiresAt = null;
           _statusMessage =
               'Pagamento não aprovado. Escolha outra forma de pagamento.';
         });
@@ -144,14 +151,20 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
       _paymentRefunded = true;
       _pixGenerated = false;
       _pixQrCode = null;
+      _pixExpiresAt = null;
       _statusMessage = 'Pagamento estornado. Não pague novamente este pedido.';
     });
   }
 
   void _watchPixExpiry(Object? value) {
+    _pixExpiresAt = value is String ? DateTime.tryParse(value) : null;
+    _schedulePixExpiry();
+  }
+
+  void _schedulePixExpiry() {
     _pixExpiryTimer?.cancel();
-    final expiry = value is String ? DateTime.tryParse(value) : null;
-    if (expiry == null) return;
+    final expiry = _pixExpiresAt;
+    if (expiry == null || _pixQrCode == null) return;
     final remaining = expiry.difference(DateTime.now());
     _pixExpiryTimer = Timer(remaining.isNegative ? Duration.zero : remaining, () {
       if (!mounted || !_paymentPending || !_pixGenerated) return;
