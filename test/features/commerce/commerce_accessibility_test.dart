@@ -997,6 +997,53 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('expired Pix hides its code without unlocking another charge', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final payment = _PendingPaymentController()
+      ..pixExpiry = '2000-01-01T00:00:00Z';
+    await tester.pumpWidget(
+      _commerceApp(
+        cart: CartController()..addItem(_inventoryItem()),
+        size: const Size(390, 1100),
+        textScaler: TextScaler.noScaling,
+        home: const PaymentPage(orderId: 42),
+        payment: payment,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pix').first);
+    await tester.pumpAndSettle();
+    final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
+    await tester.ensureVisible(pay);
+    await tester.tap(pay);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1));
+    expect(find.textContaining('O código Pix expirou.'), findsOneWidget);
+    expect(find.text('Copiar código Pix'), findsNothing);
+    expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+    await tester.pump(const Duration(seconds: 5));
+    expect(payment.statusChecks, 1);
+    expect(payment.calls, 1);
+    expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+    payment.status = 'failed';
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(tester.widget<SaveMedButton>(pay).onPressed, isNotNull);
+    expect(payment.calls, 1);
+    payment.pixExpiry = null;
+    await tester.ensureVisible(pay);
+    await tester.tap(pay);
+    await tester.pump();
+    expect(payment.calls, 2);
+    expect(find.text('Copiar código Pix'), findsOneWidget);
+    expect(find.textContaining('Pagamento não aprovado'), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('cart remains usable at 320px with text scaled to 200 percent', (
     tester,
   ) async {
@@ -1498,6 +1545,7 @@ class _TestCardController extends CardController {
 }
 
 class _PendingPaymentController extends PaymentController {
+  String? pixExpiry;
   int calls = 0;
   int statusChecks = 0;
   String status = 'pending';
@@ -1518,7 +1566,12 @@ class _PendingPaymentController extends PaymentController {
         card['holderName'] == 'TESTE' &&
         card['cvv'] == '123';
     if (method == PaymentMethod.pix) {
-      return {'success': true, 'status': 'pending', 'qr_code': 'fixture-pix-code'};
+      return {
+        'success': true,
+        'status': 'pending',
+        'qr_code': 'fixture-pix-code',
+        'expires_at': pixExpiry,
+      };
     }
     return {'success': false, 'status': 'pending', 'code': 'PAYMENT_PENDING'};
   }

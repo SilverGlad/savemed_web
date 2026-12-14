@@ -1327,6 +1327,9 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
   Testes Flutter simulam estorno durante consulta Pix e conciliação de cartão.
 - [x] Exibir o código Pix retornado com `success: true` e `status: pending`,
   sem liberar nova cobrança enquanto a confirmação estiver pendente.
+- [x] Ocultar o código Pix após `expires_at` sem alterar o estado financeiro.
+  A interface mantém a consulta e bloqueia outra cobrança até a API informar
+  falha. O teste simulado confirma que a retomada exige um novo acionamento.
 - [x] Corrigir regressão ao redimensionar o carrinho; endereço e modalidade de entrega são preservados entre layouts mobile e desktop, cobertos por testes.
 - [x] Manter placeholders de produto/categoria visíveis durante o carregamento de imagens no catálogo, categorias, carrinho e busca; exibir fallback em erro. Os fallbacks do carrinho e da busca são cobertos com URL inválida e sem exceção visível.
 - Esta rodada foi apenas de identificação e registro; os itens novos permanecem pendentes, sem alteração ou publicação de interface.

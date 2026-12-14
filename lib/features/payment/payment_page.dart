@@ -37,6 +37,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   bool _checkingStatus = false;
   String? _statusMessage;
   Timer? _paymentPollingTimer;
+  Timer? _pixExpiryTimer;
   CardController? _cardController;
 
   bool get _usesCard =>
@@ -78,12 +79,14 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _paymentPollingTimer?.cancel();
+    _pixExpiryTimer?.cancel();
     _cardController?.clearForRouteExit();
     super.dispose();
   }
 
   void _resetPix() {
     _paymentPollingTimer?.cancel();
+    _pixExpiryTimer?.cancel();
     _pixGenerated = false;
     _pixQrCode = null;
   }
@@ -110,6 +113,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
 
       if (PaymentStatus.fromApi(status) == PaymentStatus.failed) {
         timer.cancel();
+        _pixExpiryTimer?.cancel();
         setState(() {
           _paymentPending = false;
           _pixGenerated = false;
@@ -134,12 +138,28 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   }
 
   void _showRefundedPayment() {
+    _pixExpiryTimer?.cancel();
     setState(() {
       _paymentPending = false;
       _paymentRefunded = true;
       _pixGenerated = false;
       _pixQrCode = null;
       _statusMessage = 'Pagamento estornado. Não pague novamente este pedido.';
+    });
+  }
+
+  void _watchPixExpiry(Object? value) {
+    _pixExpiryTimer?.cancel();
+    final expiry = value is String ? DateTime.tryParse(value) : null;
+    if (expiry == null) return;
+    final remaining = expiry.difference(DateTime.now());
+    _pixExpiryTimer = Timer(remaining.isNegative ? Duration.zero : remaining, () {
+      if (!mounted || !_paymentPending || !_pixGenerated) return;
+      setState(() {
+        _pixQrCode = null;
+        _statusMessage =
+            'O código Pix expirou. Aguarde a confirmação antes de tentar novamente.';
+      });
     });
   }
 
@@ -342,7 +362,9 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           _CardSelectionPanel(cardCtrl: cardCtrl),
           const SizedBox(height: 18),
         ],
-        if (_method == PaymentMethod.pix && !_paymentRefunded) ...[
+        if (_method == PaymentMethod.pix &&
+            !_paymentRefunded &&
+            (!_pixGenerated || _pixQrCode != null)) ...[
           _PixPanel(pixGenerated: _pixGenerated, pixQrCode: _pixQrCode),
           const SizedBox(height: 18),
         ],
@@ -432,7 +454,9 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
         _paymentPending = true;
         _pixGenerated = true;
         _pixQrCode = pixCode;
+        _statusMessage = null;
       });
+      _watchPixExpiry(result['expires_at']);
       _startPaymentPolling();
       return;
     }
