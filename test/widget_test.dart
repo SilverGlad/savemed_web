@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'dart:async';
 import 'dart:ui' show SemanticsAction;
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -150,6 +151,60 @@ void main() {
     expect(auth.user?.email, 'admin@example.com');
     semantics.dispose();
   });
+
+  testWidgets(
+    'login keeps entered fields and allows a manual retry after 503',
+    (tester) async {
+      final attempts = <String>[];
+      final firstResponse = Completer<http.Response>();
+      final unavailable = http.Response(
+        '{"error":"database connection details"}',
+        503,
+        headers: {'x-request-id': 'qa-login-503'},
+      );
+      ApiClient.setClientForTesting(
+        MockClient((request) async {
+          expect(request.url.path, endsWith('/users/login'));
+          attempts.add(request.body);
+          return attempts.length == 1 ? firstResponse.future : unavailable;
+        }),
+      );
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      final fields = find.byType(EditableText);
+      await tester.enterText(fields.at(0), 'conta@example.invalid');
+      await tester.enterText(fields.at(1), 'senha-de-teste');
+      final submit = tester
+          .widget<SaveMedButton>(find.byType(SaveMedButton))
+          .onPressed!;
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      submit();
+      await tester.pump();
+      firstResponse.complete(unavailable);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Código de suporte: qa-login-503'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('database connection details'), findsNothing);
+      expect(
+        tester.widget<EditableText>(fields.at(0)).controller.text,
+        'conta@example.invalid',
+      );
+      expect(
+        tester.widget<EditableText>(fields.at(1)).controller.text,
+        'senha-de-teste',
+      );
+      expect(attempts, hasLength(1));
+      expect(await TokenStorage.getToken(), isNull);
+
+      await tester.showKeyboard(fields.at(1));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(attempts, [attempts.first, attempts.first]);
+    },
+  );
 
   testWidgets('login follows reading order with the physical keyboard', (
     WidgetTester tester,
