@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +90,7 @@ void main() {
   });
 
   setUpAll(() async {
+    if (kIsWeb) return;
     await (FontLoader(
       'Montserrat',
     )..addFont(rootBundle.load('assets/fonts/Montserrat-Regular.ttf'))).load();
