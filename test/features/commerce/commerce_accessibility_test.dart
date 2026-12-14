@@ -300,6 +300,42 @@ void main() {
     );
   }
 
+  testWidgets('changing pharmacy requires confirmation on the product page', (
+    tester,
+  ) async {
+    const size = Size(390, 844);
+    await tester.binding.setSurfaceSize(size);
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final original = _inventoryItem();
+    final other = _inventoryItem(pharmacyId: 99);
+    final cart = CartController()..addItem(original);
+    addTearDown(cart.dispose);
+    await tester.pumpWidget(
+      _commerceApp(
+        cart: cart,
+        size: size,
+        textScaler: TextScaler.noScaling,
+        home: ProductDetailPage(item: other),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final add = find.widgetWithText(FilledButton, 'Adicionar');
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(cart.items.single.item, same(original));
+
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Limpar e adicionar'));
+    await tester.pumpAndSettle();
+    expect(cart.items.single.item, same(other));
+    expect(cart.pharmacyId, 99);
+    expect(find.byType(CartPage), findsOneWidget);
+  });
+
   testWidgets('product detail disables purchase for unavailable stock', (
     tester,
   ) async {

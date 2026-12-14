@@ -147,6 +147,30 @@ void main() {
       expect(cart.shippingOptions.single['id'], 'current');
     });
   }
+  test('another pharmacy is rejected until the cart is cleared', () {
+    final cart = _cart(_Service());
+    addTearDown(cart.dispose);
+    final original = cart.items.single.item;
+    final other = InventoryItem(
+      id: 2,
+      price: 5,
+      originalPrice: 5,
+      stock: 5,
+      pharmacy: const Pharmacy(id: 2, name: 'Farmacia B'),
+      medication: original.medication,
+    );
+
+    expect(cart.addItem(other), isFalse);
+    expect(cart.pharmacyId, 1);
+    expect(cart.items.single.item.id, original.id);
+    expect(cart.items.single.quantity, 1);
+
+    cart.clear();
+    expect(cart.addItem(other), isTrue);
+    expect(cart.pharmacyId, 2);
+    expect(cart.items.single.item.id, other.id);
+  });
+
   test('disposed cart ignores late shipping completion', () async {
     final service = _Service();
     final cart = _cart(service);

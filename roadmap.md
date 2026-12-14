@@ -1082,6 +1082,9 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
 - [x] Revisar home, busca, listagem e detalhe de produtos.
 - [x] Revisar criação de pedido, endereços e validação do valor de pagamento.
 - [x] Revisar responsividade, foco, semântica e estados do carrinho e dos meios de pagamento com testes automatizados.
+- [x] Verificar um carrinho por farmácia no controlador e na tela de produto:
+  cancelar mantém o carrinho atual; confirmar troca a farmácia e adiciona
+  apenas o novo produto.
 - [ ] Concluir testes manuais do carrinho e dos meios de pagamento com dados reais.
 - [x] Corrigir o uso assíncrono de contexto no detalhe de produto.
 - [x] Validar documentos exibidos no perfil e checkout.
