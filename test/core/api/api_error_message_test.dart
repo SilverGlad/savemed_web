@@ -1,10 +1,34 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:savemed/core/api/api_client.dart';
 import 'package:savemed/core/api/api_error_message.dart';
 import 'package:savemed/core/api/api_response.dart';
 
 void main() {
   group('ApiErrorMessage', () {
+    test('503 preserves the support code without displaying the body', () {
+      final response = http.Response(
+        '{"error":"database initialization pending"}',
+        503,
+        headers: {'x-request-id': 'startup-1234'},
+      );
+      expect(
+        () => ApiResponse.object(
+          response,
+          expectedStatusCodes: {200},
+          fallback: 'Falha',
+        ),
+        throwsA(
+          isA<ApiResponseException>().having(
+            (error) => ApiErrorMessage.forUser(error, fallback: 'Falha'),
+            'user message',
+            'Serviço temporariamente indisponível. Tente novamente em instantes. '
+                'Código de suporte: startup-1234.',
+          ),
+        ),
+      );
+    });
+
     test(
       'maps connection failures without exposing implementation details',
       () {

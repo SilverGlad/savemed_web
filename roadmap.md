@@ -38,6 +38,12 @@ inicialização de uma instância. Os logs mostraram o início do container às
 17:12:46 UTC e `database_initialized` às 17:12:56 UTC. Depois, `/health`,
 `/api/pharmacies` e `/api/categories` responderam 200. A verificação não
 alterou a escala nem a configuração do serviço.
+Para triagem de uma nova ocorrência, anotar a hora UTC e o código de suporte
+exibido pelo app, conferir `/health` e comparar os registros da revisão ativa
+com `server_started` e `database_initialized`. Se o erro persistir após
+a inicialização, investigar a disponibilidade do banco. Em cadastro ou
+checkout, não repetir automaticamente um envio: conferir o resultado da
+operação antes de reenviar, para não duplicar registros ou cobranças.
 Na revisão publicada, uma checagem sem sessão recebeu HTTP 401 em
 `/api/users/me`, `/api/notifications/1`, `/api/orders/financial-summary`
 e `/api/users/pharmacy/1`, com `/health` saudável. Isso confirma a
