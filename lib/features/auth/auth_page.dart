@@ -784,6 +784,7 @@ class RegisterCard extends StatefulWidget {
 }
 
 class _RegisterCardState extends State<RegisterCard> {
+  bool _confirmingRegistrationRetry = false;
   final _formKey = GlobalKey<FormState>();
   RegisterProfileType profile = RegisterProfileType.customer;
   PharmacyRegistrationMode pharmacyMode = PharmacyRegistrationMode.newPharmacy;
@@ -1509,6 +1510,7 @@ class _RegisterCardState extends State<RegisterCard> {
   }
 
   Future<void> _handleAccessRequest() async {
+    if (_isSubmitting) return;
     if (!(_formKey.currentState?.validate() ?? false)) return;
     final pharmacy = _selectedPharmacy;
     if (pharmacy == null) {
@@ -1573,12 +1575,14 @@ class _RegisterCardState extends State<RegisterCard> {
   }
 
   Future<void> _handleRegister(BuildContext context) async {
+    if (_isSubmitting || _confirmingRegistrationRetry) return;
     final messenger = ScaffoldMessenger.of(context);
     final focusScope = FocusScope.of(context);
     final authController = context.read<AuthController>();
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (_uncertainRegistrationEmail != null) {
+      _confirmingRegistrationRetry = true;
       final shouldRetry = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -1599,7 +1603,7 @@ class _RegisterCardState extends State<RegisterCard> {
             ),
           ],
         ),
-      );
+      ).whenComplete(() => _confirmingRegistrationRetry = false);
       if (shouldRetry != true || !mounted) return;
     }
 

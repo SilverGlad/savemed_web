@@ -51,6 +51,9 @@ Essa proteção não elimina a indisponibilidade durante a inicialização da AP
 Na recuperação de senha, os testes confirmam que acionamentos simultâneos não
 duplicam nem o pedido de código nem a redefinição. A entrega real por e-mail
 continua dependendo da configuração do relay.
+No cadastro, o teste impede confirmações de reenvio sobrepostas após falha
+de rede ou HTTP 503. Na solicitação de acesso a uma farmácia existente,
+dois acionamentos rápidos geram uma única chamada, sem pedir senha.
 Na revisão publicada, uma checagem sem sessão recebeu HTTP 401 em
 `/api/users/me`, `/api/notifications/1`, `/api/orders/financial-summary`
 e `/api/users/pharmacy/1`, com `/health` saudável. Isso confirma a

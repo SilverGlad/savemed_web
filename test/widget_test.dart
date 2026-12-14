@@ -960,12 +960,19 @@ void main() {
     await tester.enterText(field('access-email'), 'maria@example.com');
     await tester.enterText(field('access-phone'), '11999999999');
     await tester.ensureVisible(find.text('Enviar solicitação'));
-    await tester.tap(find.text('Enviar solicitação'));
+    final send = tester
+        .widget<SaveMedButton>(
+          find.widgetWithText(SaveMedButton, 'Enviar solicitação'),
+        )
+        .onPressed!;
+    send();
+    send();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
     expect(find.text('Solicitação enviada'), findsOneWidget);
     expect(authService.accessRequest?.pharmacyId, 9);
+    expect(authService.accessRequestCount, 1);
     expect(authService.accessRequest?.email, 'maria@example.com');
     expect(tester.takeException(), isNull);
   });
@@ -1115,9 +1122,12 @@ void main() {
         findsOneWidget,
       );
       await tester.ensureVisible(submit);
-      await tester.tap(submit);
+      final requestRetry = tester.widget<SaveMedButton>(submit).onPressed!;
+      requestRetry();
+      requestRetry();
       await tester.pumpAndSettle();
       expect(find.text('Confirmar novo envio'), findsOneWidget);
+      expect(find.byType(AlertDialog, skipOffstage: false), findsOneWidget);
       expect(
         find.textContaining('A tentativa anterior para cliente@example.com'),
         findsOneWidget,
@@ -2423,6 +2433,7 @@ class _FakeAuthService extends AuthService {
   String? resetPasswordCode;
   String? newPassword;
   PharmacyAccessRequest? accessRequest;
+  int accessRequestCount = 0;
   String? registeredCustomerEmail;
   String? registeredSellerEmail;
 
@@ -2523,6 +2534,7 @@ class _FakeAuthService extends AuthService {
 
   @override
   Future<String> requestPharmacyAccess(PharmacyAccessRequest request) async {
+    accessRequestCount++;
     accessRequest = request;
     return 'Solicitacao enviada para analise.';
   }
