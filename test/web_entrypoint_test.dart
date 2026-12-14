@@ -1,8 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:savemed/core/api/api_client.dart';
 
 void main() {
+  test('display and request version matches the packaged version', () {
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+    final version = RegExp(
+      r'^version:\s*(\S+)',
+      multiLine: true,
+    ).firstMatch(pubspec)?.group(1);
+
+    expect(version, ApiClient.appVersion);
+  });
+
   test('web entrypoint keeps a responsive viewport and browser zoom', () {
     final html = File('web/index.html').readAsStringSync();
 
