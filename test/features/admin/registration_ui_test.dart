@@ -671,19 +671,21 @@ void main() {
     },
   );
 
-  for (final fails in [false, true]) {
-    testWidgets('system back waits for category save (fails: $fails)', (
+  for (final outcome in ['saved', 'timeout', 'unavailable']) {
+    testWidgets('system back waits for category save ($outcome)', (
       tester,
     ) async {
       final gate = Completer<void>();
       final service = _FormService()
         ..saveGate = gate.future
-        ..saveError = fails
-            ? const ApiConnectionException(
-                'Timeout',
-                kind: ApiConnectionFailure.timeout,
-              )
-            : null;
+        ..saveError = switch (outcome) {
+          'timeout' => const ApiConnectionException(
+            'Timeout',
+            kind: ApiConnectionFailure.timeout,
+          ),
+          'unavailable' => const ApiResponseException('Unavailable', 503),
+          _ => null,
+        };
       await mount(tester, service, 390);
       await openSection(tester, 'Categorias');
       await command(tester, 'Nova categoria');
@@ -703,9 +705,12 @@ void main() {
       );
       gate.complete();
       await tester.pumpAndSettle();
-      if (fails) {
+      if (outcome != 'saved') {
         expect(find.byType(AlertDialog), findsOneWidget);
-        expect(find.textContaining('Confira a lista antes'), findsOneWidget);
+        expect(
+          find.textContaining('Confira a lista antes'),
+          outcome == 'timeout' ? findsOneWidget : findsNothing,
+        );
         expect(
           tester.widget<TextField>(input('Nome')).controller!.text,
           'Categoria em andamento',
