@@ -1,5 +1,36 @@
 # Android QA - 2026-10-03
 
+## Device validation from GitHub Actions
+
+Once the candidate workflow succeeds, download its
+`savemed-android-debug-<commit>` artifact from the run's Artifacts section.
+Use the run for the exact commit under review. Artifacts expire after seven days.
+
+From the extracted folder, verify the APK before installing:
+
+```powershell
+$expected = (Get-Content ./app-debug.apk.sha256 -TotalCount 1).Split(' ')[0]
+$actual = (Get-FileHash ./app-debug.apk -Algorithm SHA256).Hash
+if ($actual -ne $expected) { throw 'APK SHA-256 mismatch' }
+```
+
+Use a dedicated emulator or test device without the Play Store installation.
+Run `adb devices -l` first and check that the intended device is listed as
+`device`, not `unauthorized` or `offline`. If no device is listed, the build
+and hash can still be verified, but installation and runtime checks are pending.
+Do not uninstall the store app to resolve a signing conflict; that may erase
+local data. Install only on the selected test device with
+`adb -s <device-id> install app-debug.apk`. This debug artifact uses the
+production API. On this artifact, use only an existing authorized QA account
+for login/logout and inspect the registration forms without submitting them.
+Do not create accounts, submit orders, or initiate payments. Use a build
+connected to an isolated environment for any test that writes these records.
+Record the commit, SHA-256, device and OS, then check keyboard visibility,
+background/resume, and TalkBack focus and announcements.
+
+This debug artifact does not validate signed upgrades from the Play Store.
+That requires an internally distributed release build and a separate upgrade test.
+
 ## Environment
 
 - AVD `Default`, Android 15 (API 35), 1080x2400 at 420 dpi.
