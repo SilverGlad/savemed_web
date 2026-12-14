@@ -78,7 +78,7 @@ esperar o aviso de envio anterior desaparecer. O usuário pode reenviar, e
 o código antigo é limpo após o sucesso da nova solicitação. Para HTTP 429,
 a tela pede para aguardar, mantém o e-mail e não reenvia automaticamente.
 O estado de erro de redefinição fica no próprio diálogo e foi validado como
-região dinâmica no teste Flutter. No Chrome, o smoke opcional de recuperação
+região dinâmica no teste Flutter. No Chrome e no Edge, o smoke opcional de recuperação
 (`SAVEMED_SMOKE_RECOVERY=1`) passou após direcionar a digitação ao campo ativo.
 Ele verifica a resposta simulada de código vencido, a mensagem no diálogo e
 o reenvio. Não é prova de entrega de e-mail em produção.
