@@ -16,6 +16,7 @@ abstract class _AdminListPageState<T extends _AdminListPage, I>
   List<I> items = [];
   int page = 0;
   int _loadGeneration = 0;
+  bool _deleteInProgress = false;
   late final Object _sessionScope;
   late final AuthController _auth;
   bool get hasCurrentAdminSession =>
@@ -102,9 +103,23 @@ abstract class _AdminListPageState<T extends _AdminListPage, I>
     required String itemLabel,
     required Future<void> Function() action,
   }) async {
+    if (_deleteInProgress || !hasCurrentAdminSession) return;
+    _deleteInProgress = true;
+    try {
+      await _confirmAndDelete(itemLabel, action);
+    } finally {
+      _deleteInProgress = false;
+    }
+  }
+
+  Future<void> _confirmAndDelete(
+    String itemLabel,
+    Future<void> Function() action,
+  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: const Text('Confirmar exclusão'),
         content: Text(
           'Deseja excluir $itemLabel? Esta ação não pode ser desfeita.',

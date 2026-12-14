@@ -38,13 +38,17 @@ histórico. O gestor mostra **Excluir definitivamente** apenas para o
 administrador geral e apenas em farmácias já inativas. A confirmação
 identifica a farmácia pelo nome e ID e informa que dados vinculados,
 incluindo pedidos e contas administrativas, podem ser removidos.
+O aviso pode ser rolado em telas pequenas. Um novo acionamento na mesma
+lista é ignorado enquanto a confirmação ou a exclusão estiver em andamento.
+O teste de interface verifica o aviso, o cancelamento sem envio e o envio
+de um único ID após a confirmação, com um serviço simulado.
 
 Antes de confirmar uma exclusão em produção, verifique o alvo, os
 vínculos e a existência de um backup recuperável. Se a API rejeitar por
 vínculos externos, não contorne a proteção com exclusão direta no banco.
 Depois da ação, confirme a ausência da farmácia no gestor.
 
-A suíte da API passou com 24 testes em PostgreSQL descartável: o cenário
+A suíte da API passou com 25 testes em PostgreSQL descartável: o cenário
 de exclusão verificou a rejeição para farmácia ativa, a remoção da farmácia
 inativa e da conta vinculada e a preservação da outra farmácia e do
 administrador executor. Não é uma validação de todos os dados de produção.

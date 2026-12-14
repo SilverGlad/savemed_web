@@ -2259,6 +2259,62 @@ void main() {
     expect(adminService.deactivationReason, 'Loja encerrada');
   });
 
+  testWidgets(
+    'permanent pharmacy deletion names its scope and requires confirmation',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(1280, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final auth = AuthController(service: _FakeAuthService())
+        ..token = 'valid-token'
+        ..user = _appAdmin;
+      addTearDown(auth.dispose);
+      final service = _FakeAdminService(
+        pharmacies: [
+          {'ID': 9, 'NAME': 'Farmacia inativa', 'IS_ACTIVE': false},
+          {'ID': 10, 'NAME': 'Farmacia ativa', 'IS_ACTIVE': true},
+        ],
+      );
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: auth,
+          child: MaterialApp(home: AdminPage(service: service)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Farmácias').first);
+      await tester.pumpAndSettle();
+
+      final remove = find.byTooltip('Excluir definitivamente');
+      expect(remove, findsOneWidget);
+      expect(find.widgetWithText(OutlinedButton, 'Inativar'), findsOneWidget);
+      await tester.ensureVisible(remove);
+      final activate = tester
+          .widget<IconButton>(
+            find.ancestor(of: remove, matching: find.byType(IconButton)).first,
+          )
+          .onPressed!;
+      activate();
+      activate();
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('Farmacia inativa (ID 9)'), findsOneWidget);
+      expect(
+        find.textContaining('pedidos, usuários, catálogo'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('não pode ser desfeita'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Cancelar'));
+      await tester.pumpAndSettle();
+      expect(service.permanentPharmacyDeletions, isEmpty);
+
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Excluir'));
+      await tester.pumpAndSettle();
+      expect(service.permanentPharmacyDeletions, [9]);
+    },
+  );
+
   test('keeps a successful login when address loading fails', () async {
     SharedPreferences.setMockInitialValues({});
     final controller = AuthController(
@@ -2511,6 +2567,7 @@ class _FakeAdminService extends AdminService {
   int? updatedUserId;
   bool? updatedUserActive;
   int? deactivatedPharmacyId;
+  final permanentPharmacyDeletions = <int>[];
   String? deactivationReason;
   int? resentInvitationUserId;
   int? approvedAccessRequestId;
@@ -2552,6 +2609,11 @@ class _FakeAdminService extends AdminService {
   Future<void> deactivatePharmacy(int id, {required String reason}) async {
     deactivatedPharmacyId = id;
     deactivationReason = reason;
+  }
+
+  @override
+  Future<void> permanentlyDeletePharmacy(int id) async {
+    permanentPharmacyDeletions.add(id);
   }
 
   @override
