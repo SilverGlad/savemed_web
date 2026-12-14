@@ -1003,8 +1003,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(390, 1100));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    final payment = _PendingPaymentController()
-      ..pixExpiry = '2000-01-01T00:00:00Z';
+    final payment = _PendingPaymentController();
     await tester.pumpWidget(
       _commerceApp(
         cart: CartController()..addItem(_inventoryItem()),
@@ -1019,11 +1018,15 @@ void main() {
     await tester.pumpAndSettle();
     final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
     await tester.ensureVisible(pay);
+    payment.pixExpiry = DateTime.now()
+        .add(const Duration(seconds: 3))
+        .toIso8601String();
     await tester.tap(pay);
     await tester.pump();
+    expect(find.text('Copiar código Pix'), findsOneWidget);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump(const Duration(milliseconds: 1));
+    await tester.pump(const Duration(seconds: 4));
     expect(find.textContaining('O código Pix expirou.'), findsOneWidget);
     expect(find.text('Copiar código Pix'), findsNothing);
     expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
