@@ -83,6 +83,10 @@ void main() {
     expect(service.readNotification, isNull);
     expect(find.text('Novo pedido #42'), findsOneWidget);
     expect(service.notificationUser, 12);
+    await tester.tap(find.byTooltip('Atualizar notificações'));
+    await tester.pumpAndSettle();
+    expect(service.notificationLoads, 3);
+    expect(find.text('Novo pedido #42'), findsOneWidget);
     service.failNextMarkRead = true;
     final mark = tester
         .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.done))
@@ -108,8 +112,17 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+    final refreshButton = find.byWidgetPredicate(
+      (widget) =>
+          widget is IconButton && widget.tooltip == 'Atualizar notificações',
+    );
+    final refresh = tester.widget<IconButton>(refreshButton).onPressed!;
+    final loadsBeforeExpiry = service.notificationLoads;
     await auth.expireSession();
     await tester.pumpAndSettle();
+    expect(tester.widget<IconButton>(refreshButton).onPressed, isNull);
+    refresh();
+    expect(service.notificationLoads, loadsBeforeExpiry);
     expect(find.text('Novo pedido #42'), findsNothing);
     final expiredNotice = find.bySemanticsLabel(
       'Entre novamente para consultar os avisos.',

@@ -403,7 +403,16 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
   );
 
   Widget _buildDialog(BuildContext context) => AlertDialog(
-    title: const Text('Notificações'),
+    title: Row(
+      children: [
+        const Expanded(child: Text('Notificações')),
+        IconButton(
+          tooltip: 'Atualizar notificações',
+          onPressed: _sessionIsCurrent ? _reload : null,
+          icon: const Icon(Icons.refresh),
+        ),
+      ],
+    ),
     scrollable: true,
     content: SizedBox(
       width: 420,

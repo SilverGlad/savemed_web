@@ -125,6 +125,15 @@ mensagem de teste. Isso não confirma recebimento nem o disparo pela API
 de produção. Recuperação de senha e alertas de pedido seguem pendentes
 de teste ponta a ponta.
 
+Na API local, a confirmação imediata e a conciliação disparam aviso no
+app e e-mail para administradores ativos da farmácia após a gravação de
+pagamento confirmado. Os testes cobrem chamada repetida, atualização
+concorrente, confirmação não gravada e pedido legado sem farmácia, sem
+disparo indevido. Uma falha simulada no relay não impede o aviso no app.
+O envio ainda não tem fila
+durável: falhas parciais são registradas, sem nova tentativa automática.
+Faltam homologação de entrega e publicação.
+
 Para compilar contra uma API de homologação, use
 `flutter build web --release --base-href /savemed/ --no-web-resources-cdn --output build/web-qa --dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api`,
 trocando o exemplo pelo endereço de homologação, sem barra final. Use
