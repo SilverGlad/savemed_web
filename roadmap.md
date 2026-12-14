@@ -2,13 +2,21 @@
 
 ## CI hospedado: estado verificado
 
+Na [execução 49355980173](https://github.com/SilverGlad/savemed_web/actions/runs/49355980173),
+o Chrome aprovou 70 testes no commit `4afba2e`, incluindo notificações e
+filtros da Central de Pedidos. As comparações de pixels com as imagens de
+referência do Windows continuam no executor nativo. O commit local `f57a70a`
+passou na análise estática e nos 357 testes Flutter; é uma revisão posterior.
+O Android ainda exige teste em aparelho: `adb devices -l` não encontrou
+dispositivos e o SDK local não possui o executável do emulador.
+
 O workflow `.github/workflows/frontend-ci.yml` já é rastreado desde
 `70c7410`. Na [execução 42547403355](https://github.com/SilverGlad/savemed_web/actions/runs/42547403355),
 o job `validate` passou. O job `browser-semantics` foi cancelado durante
 os testes de autenticação, cadastro e operação de farmácia no Chrome.
 Ainda falta uma execução hospedada completa e aprovada para a revisão candidata.
 
-Na árvore local atual, `flutter test --concurrency=1` aprovou os 351 testes.
+Em uma revisão anterior, `flutter test --concurrency=1` aprovou 351 testes.
 Esse resultado não substitui o job de Chrome nem a validação em dispositivos.
 O log hospedado apontou timeout no `setUpAll` de recuperação de senha.
 O carregamento manual de fontes foi removido dos testes funcionais de
