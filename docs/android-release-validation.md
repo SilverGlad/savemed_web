@@ -39,6 +39,12 @@ aprovados nao comprovam a instalacao nem o comportamento no aparelho.
 
 ## Evidencia de empacotamento
 
+A [execucao 49357814081](https://github.com/SilverGlad/savemed_web/actions/runs/49357814081)
+passou no Windows e no Chrome para `1ebff7b`. O APK foi conferido localmente:
+`com.bravelight.save_med`, versao `1.1.0+7`, certificado Android Debug e
+SHA-256 `a0cf2bae112c61e1be2b7a0b4e8739cb9480f863436b4733196ebdba6fd0b923`.
+Nao foi instalado; os commits locais posteriores nao fazem parte do APK.
+
 O [artefato anterior](https://github.com/SilverGlad/savemed_web/actions/runs/49347862837)
 foi conferido localmente: `com.bravelight.save_med`, versao `1.1.0+7`,
 certificado Android Debug e SHA-256
