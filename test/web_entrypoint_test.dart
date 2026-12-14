@@ -4,6 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:savemed/core/api/api_client.dart';
 
 void main() {
+  test('iOS release plist does not override App Transport Security', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+
+    expect(plist, isNot(contains('<key>NSAppTransportSecurity</key>')));
+  });
+
   test('display and request version matches the packaged version', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     final version = RegExp(

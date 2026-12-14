@@ -13,6 +13,11 @@ Status: pendente. O CI Windows/Chrome não compila nem executa o app iOS.
 3. Separe um iPhone de teste com a versão publicada instalada. Para operações
    que gravam cadastro, pedido ou pagamento, use uma configuração isolada de
    homologação. Não teste com dados reais de cartão.
+4. Antes de enviar ao TestFlight, abra o `Info.plist` do `Runner.app`
+   dentro do arquivo `.xcarchive` (`Products/Applications/Runner.app`).
+   Confirme o identificador e a versão do pacote e verifique que não há
+   exceções em `NSAppTransportSecurity`. O teste automatizado verifica
+   apenas o plist do repositório, não o plist gerado pelo Xcode.
 
 ## Roteiro no aparelho
 
