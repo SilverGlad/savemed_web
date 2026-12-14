@@ -13,11 +13,29 @@ async function main() {
       serviceWorkers: 'block',
     });
     const attempts = [];
+    let recoveryRequests = 0;
+    let resetRequests = 0;
     await context.route('**/*', (route) => {
       const request = route.request();
       const destination = new URL(request.url());
       if (destination.origin === url.origin && request.method() === 'GET') {
         return route.continue();
+      }
+      if (request.method() === 'POST' && !request.isNavigationRequest()) {
+        const path = destination.pathname;
+        if (path === '/api/users/forgot-password' || path === '/api/users/reset-password') {
+          const reset = path.endsWith('/reset-password');
+          if (reset) resetRequests++;
+          else recoveryRequests++;
+          return route.fulfill({
+            status: reset ? 400 : 200,
+            contentType: 'application/json; charset=utf-8',
+            headers: { 'access-control-allow-origin': '*' },
+            body: JSON.stringify(reset
+              ? { error: 'Código inválido ou expirado' }
+              : { message: 'Código enviado' }),
+          });
+        }
       }
       if (!request.isNavigationRequest() &&
           destination.pathname === '/api/users/login' && request.method() === 'POST') {
@@ -79,6 +97,44 @@ async function main() {
     }
     assert.equal(await page.getByText('internal qa detail').count(), 0);
     console.log('Web login smoke passed: one request per action, preserved fields, accessible support codes.');
+
+    if (process.env.SAVEMED_SMOKE_RECOVERY !== '1') return;
+    await waitForDismissal('Email ou senha incorretos');
+    await page.getByRole('button', { name: 'Esqueci minha senha' }).click();
+    const recovery = page;
+    await recovery.getByRole('button', { name: 'Enviar código' }).click();
+    for (const [label, value] of [
+      ['Código', '123456'], ['Nova senha', 'local-test-password'],
+      ['Confirmar nova senha', 'local-test-password'],
+    ]) {
+      const field = recovery.getByRole('textbox', { name: label, exact: true });
+      await field.click();
+      await field.press('ControlOrMeta+a');
+      await page.keyboard.insertText(value);
+      const length = await page.evaluate(() => document.activeElement?.value?.length);
+      assert.equal(length, value.length, `Unexpected active input length for ${label}`);
+    }
+    const resetResponse = page.waitForResponse((response) =>
+      new URL(response.url()).pathname === '/api/users/reset-password' &&
+      response.status() === 400, { timeout: 8000 });
+    try {
+      await Promise.all([
+        resetResponse,
+        recovery.getByRole('button', { name: 'Redefinir senha' }).click(),
+      ]);
+    } catch (error) {
+      const messages = await page.getByText(/Informe|Confirme|não confere|caracteres|expirado/).allTextContents();
+      console.error('Recovery validation:', messages.filter((message) => message.length < 120));
+      throw error;
+    }
+    assert.equal(resetRequests, 1, 'Reset must reach the intercepted endpoint');
+    const resetError = recovery.getByText('Código inválido ou expirado');
+    await resetError.first().waitFor({ state: 'attached' });
+    assert.equal(resetRequests, 1);
+    await recovery.getByRole('button', { name: 'Reenviar código' }).click();
+    await resetError.first().waitFor({ state: 'detached' });
+    assert.equal(recoveryRequests, 2);
+    console.log('Web recovery smoke passed: expired code displayed and resend accepted.');
   } finally {
     await browser.close();
   }
