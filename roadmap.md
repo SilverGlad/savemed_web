@@ -2,6 +2,14 @@
 
 ## CI hospedado: estado verificado
 
+O candidato local `9269f53` passou em 362 testes Flutter e na verificação de
+formatação. O build Web para `/savemed/` gerou o bundle
+`main.1198c0c97b5866c42c8b6af54648c6f1d6c0fb4796bcc7a88e9f69bd567369f5.dart.js`.
+O smoke em Chrome e Edge verificou o endereço esperado do login, uma chamada
+por acionamento, preservação dos campos e mensagens distintas para 503,
+falha de rede e 401, com requisições interceptadas. O candidato não foi
+publicado e não substitui a validação da API em homologação ou em dispositivo.
+
 Na [execução 49355980173](https://github.com/SilverGlad/savemed_web/actions/runs/49355980173),
 o Chrome aprovou 70 testes no commit `4afba2e`, incluindo notificações e
 filtros da Central de Pedidos. As comparações de pixels com as imagens de
