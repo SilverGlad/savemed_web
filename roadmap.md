@@ -846,7 +846,9 @@ Reexecução local em 03/10/2026 do comando browser completo do workflow: perman
 
 ### Testes manuais antes da publicação
 
-- [ ] Android em distribuição interna.
+- [ ] Android em distribuição interna. Executar o
+  [roteiro Android](docs/android-release-validation.md) e registrar resultados
+  separados para a versão publicada, APK debug e candidato assinado.
   Smoke local do APK debug em 03/10/2026 no AVD Android 15/API 35 (1080x2400): login e cadastro de cliente abriram, sem login nem envio de cadastro. A revisão encontrou o selo de versão cobrindo a confirmação de senha em telas roláveis; a versão foi movida para o fluxo do `SaveMedFooter`, fora do shell global. Regressão em 390x844, suíte completa (344 testes), `flutter analyze`, build Web/fingerprint e APK debug passaram. O Gboard não foi visualmente validado no AVD: o serviço reportou a janela visível, mas a captura mostrou a região em branco. [Captura Android](docs/android-qa-2026-10-03.md); [validação Web](docs/web-qa-2026-10-03.md). Não substitui distribuição interna, aparelho físico, API de homologação ou leitor de tela.
 - [x] Gerar o AAB Android de release local apos o ultimo codigo de autenticacao;
   assinatura valida e impressao digital igual a do APK release verificado.
