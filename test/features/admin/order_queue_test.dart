@@ -1,11 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:savemed/core/controllers/auth_controller.dart';
+import 'package:savemed/core/storage/token_storage.dart';
 import 'package:savemed/models/user.dart';
 import 'package:savemed/core/api/api_response.dart';
 import 'package:savemed/core/services/admin_service.dart';
@@ -14,6 +14,8 @@ import 'package:savemed/features/admin/domain/order_queue.dart';
 import 'package:savemed/features/admin/order_queue_page.dart';
 import 'package:savemed/models/customer_order.dart';
 import 'package:savemed/models/financial_summary.dart';
+
+import '../../support/in_memory_token_vault.dart';
 
 final clock = DateTime(2026, 9, 27, 14);
 CustomerOrder order(
@@ -47,6 +49,10 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(320, 480));
     addTearDown(() => tester.binding.setSurfaceSize(null));
+    SharedPreferences.setMockInitialValues({});
+    TokenStorage.resetForTesting();
+    TokenStorage.setVaultForTesting(InMemoryTokenVault());
+    addTearDown(TokenStorage.resetForTesting);
     final auth = AuthController()
       ..token = 'notification-test-token'
       ..user = AppUser.fromJson({
@@ -101,7 +107,7 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
-    unawaited(auth.expireSession());
+    await auth.expireSession();
     await tester.pumpAndSettle();
     expect(find.text('Novo pedido #42'), findsNothing);
     expect(
