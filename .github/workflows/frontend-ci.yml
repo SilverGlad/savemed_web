@@ -96,3 +96,8 @@ jobs:
           test/features/auth/password_recovery_test.dart
           test/features/auth/registration_flow_test.dart
           test/features/home/home_header_test.dart
+      - name: Test pharmacy switch confirmation in Chrome
+        run: >-
+          flutter test --platform chrome
+          test/features/commerce/commerce_accessibility_test.dart
+          --plain-name 'changing pharmacy requires confirmation'

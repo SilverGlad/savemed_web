@@ -82,7 +82,12 @@ anúncio acessível do código de suporte no build Web a 390 px. Com o build em
 `build/web`, rode `node scripts/preview-web.cjs` em um terminal e
 `node scripts/smoke-web-login.cjs` em outro. Requer Playwright e Chromium;
 `PLAYWRIGHT_MODULE` e `CHROME_EXECUTABLE` permitem usar instalações existentes.
-O teste limita a navegação ao preview local e intercepta a requisição de login.
+O comando padrão cobre apenas login. No PowerShell, para incluir recuperação,
+execute `$env:SAVEMED_SMOKE_RECOVERY='1'; node scripts/smoke-web-login.cjs`.
+Para testar o bundle empacotado, inicie o preview com
+`node scripts/preview-web.cjs build/web-roadmap`.
+O teste limita a navegação ao preview local e intercepta login e recuperação;
+não consulta contas reais nem envia e-mails.
 Na recuperação de senha, os testes confirmam que acionamentos simultâneos não
 duplicam nem o pedido de código nem a redefinição. A entrega real por e-mail
 continua dependendo da configuração do relay.
