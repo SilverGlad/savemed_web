@@ -28,6 +28,11 @@ Antes da publicação, confirme em `build/web/index.html`:
 <base href="/savemed/">
 ```
 
+Gere homologação em `build/web-qa`, nunca na saída de produção. Antes do
+upload, execute o [teste de login Web local](roadmap.md) com
+`SAVEMED_EXPECTED_LOGIN_URL=https://api-savemed-146487220267.southamerica-east1.run.app/api/users/login`
+para confirmar o destino no bundle sem enviar credenciais ao servidor.
+
 Depois do pós-processamento, confirme que `flutter_bootstrap.js` aponta para um
 arquivo existente `main.<sha256>.dart.js` e que o SHA-256 do arquivo corresponde
 ao nome. Publique o conteúdo de `build/web` no diretório remoto `/savemed`,

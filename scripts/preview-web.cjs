@@ -2,7 +2,12 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const root = path.resolve(__dirname, '../build/web');
+const root = process.argv[2]
+  ? path.resolve(process.argv[2])
+  : path.resolve(__dirname, '../build/web');
+if (!fs.existsSync(path.join(root, 'index.html'))) {
+  throw new Error(`Web build not found in ${root}`);
+}
 const types = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.wasm': 'application/wasm', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.ttf': 'font/ttf', '.otf': 'font/otf' };
 http.createServer((request, response) => {
   let pathname;

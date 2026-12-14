@@ -3,6 +3,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 async function main() {
   const url = new URL('http://127.0.0.1:8093/savemed/');
+  const expectedLoginUrl = process.env.SAVEMED_EXPECTED_LOGIN_URL;
   const browser = await chromium.launch({
     executablePath: process.env.CHROME_EXECUTABLE,
   });
@@ -20,7 +21,7 @@ async function main() {
       }
       if (!request.isNavigationRequest() &&
           destination.pathname === '/api/users/login' && request.method() === 'POST') {
-        attempts.push(request.postData());
+        attempts.push({ url: destination.href, body: request.postData() });
         const supportCode = `qa-browser-503-${attempts.length}`;
         return route.fulfill({
           status: 503,
@@ -52,8 +53,12 @@ async function main() {
     await announcement.filter({ hasText: 'qa-browser-503-2' })
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 2);
-    assert.ok(attempts[0] !== null && attempts[0] === attempts[1],
+    assert.ok(attempts[0].body !== null && attempts[0].body === attempts[1].body,
       'Manual retry should preserve the form data');
+    if (expectedLoginUrl) {
+      assert.ok(attempts.every(({ url }) => url === expectedLoginUrl),
+        'Login must target the API configured for this build');
+    }
     assert.equal(await page.getByText('internal qa detail').count(), 0);
     console.log('Web login smoke passed: one request per action, preserved fields, accessible support codes.');
   } finally {

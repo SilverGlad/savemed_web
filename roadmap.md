@@ -75,9 +75,19 @@ O preflight do login Web respondeu 204 e aceitou os cabeçalhos enviados pelo
 app. Essa checagem não executou login nem validou os binários das lojas.
 
 Para compilar contra uma API de homologação, use
-`--dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api`, trocando o
-exemplo pelo endereço de homologação, sem barra final. Sem a opção, o
+`flutter build web --release --base-href /savemed/ --no-web-resources-cdn --output build/web-qa --dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api`,
+trocando o exemplo pelo endereço de homologação, sem barra final. Use
+`node scripts/preview-web.cjs build/web-qa` para servir esse build sem misturá-lo
+com a saída padrão de produção. Sem a opção de URL, o
 endereço de produção não muda. A URL faz parte do build e não é um segredo.
+O build Web local de homologação passou no smoke Chrome com
+`SAVEMED_EXPECTED_LOGIN_URL=https://qa.example.invalid/api/users/login`:
+as duas tentativas apontaram para a URL de QA e foram interceptadas no
+navegador. Esse build não deve ser publicado em produção.
+O build padrão recompilado em `build/web` passou no mesmo teste com
+`SAVEMED_EXPECTED_LOGIN_URL=https://api-savemed-146487220267.southamerica-east1.run.app/api/users/login`.
+O bundle local versionado é `main.05706ea3f17029104eb9c42b1e3795ff0b13a20688db7cf08052201829a3441f.dart.js`;
+nenhum arquivo foi publicado nesse teste.
 
 - [ ] Homologar a sondagem HTTP de inicialização do Cloud Run para evitar
   receber tráfego antes de o banco estar pronto. A revisão `00092-miy` usa
