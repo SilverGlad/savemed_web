@@ -48,6 +48,12 @@ No login, o frontend bloqueia um segundo envio enquanto a resposta está
 pendente. O teste de interface simula HTTP 503, confirma código de suporte
 sem detalhes internos, preservação dos campos e nova tentativa explícita.
 Essa proteção não elimina a indisponibilidade durante a inicialização da API.
+O smoke local com Playwright (`scripts/smoke-web-login.cjs`) confirmou o
+anúncio acessível do código de suporte no build Web a 390 px. Com o build em
+`build/web`, rode `node scripts/preview-web.cjs` em um terminal e
+`node scripts/smoke-web-login.cjs` em outro. Requer Playwright e Chromium;
+`PLAYWRIGHT_MODULE` e `CHROME_EXECUTABLE` permitem usar instalações existentes.
+O teste limita a navegação ao preview local e intercepta a requisição de login.
 Na recuperação de senha, os testes confirmam que acionamentos simultâneos não
 duplicam nem o pedido de código nem a redefinição. A entrega real por e-mail
 continua dependendo da configuração do relay.
@@ -59,6 +65,27 @@ Na revisão publicada, uma checagem sem sessão recebeu HTTP 401 em
 e `/api/users/pharmacy/1`, com `/health` saudável. Isso confirma a
 exigência de autenticação nessas rotas, não o isolamento entre farmácias
 com sessões válidas.
+
+Nova checagem em 14/12, na revisão `api-savemed-00092-miy`: durante a
+inicialização houve HTTP 503 no `/health` e em rotas da API. Após
+`database_initialized` às 18:03:44 UTC, `/api/categories` e `/api/pharmacies`
+responderam 200, e `/api/users/me` sem sessão respondeu 401, com os cabeçalhos
+`X-App-Version: 1.1.0+7` e `X-App-Platform` de Web, Android e iOS.
+O preflight do login Web respondeu 204 e aceitou os cabeçalhos enviados pelo
+app. Essa checagem não executou login nem validou os binários das lojas.
+
+- [ ] Homologar a sondagem HTTP de inicialização do Cloud Run para evitar
+  receber tráfego antes de o banco estar pronto. A revisão `00092-miy` usa
+  TCP em `8080`; `server.js` abre a porta antes de inicializar o banco, e
+  `/health` só retorna 200 depois de `database_initialized`.
+  Em uma revisão sem tráfego, com a mesma imagem e escala, testar
+  `httpGet.path=/health,httpGet.port=8080,periodSeconds=3,timeoutSeconds=2,failureThreshold=20`.
+  Repetir partidas a frio e verificar duração, resultado de uma solicitação
+  de login de homologação e comportamento se o banco não ficar pronto no
+  prazo. Comparar com a revisão atual antes de promover; manter a revisão
+  anterior para reversão. Não usar a mesma sondagem como teste de liveness
+  nem introduzir reenvio automático de operações do app.
+  [Referência: sondagens de inicialização do Cloud Run](https://docs.cloud.google.com/run/docs/configuring/healthchecks).
 
 ## Identidade dos apps
 
