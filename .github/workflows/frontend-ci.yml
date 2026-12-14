@@ -58,6 +58,9 @@ jobs:
         run: ./scripts/fingerprint_web_entrypoint.ps1 -WebRoot build/web
       - name: Compile Android debug APK
         run: flutter build apk --debug
+      - name: Verify Android APK security settings
+        shell: pwsh
+        run: ./scripts/verify_android_apk.ps1 -Apk build/app/outputs/flutter-apk/app-debug.apk
       - name: Record debug APK SHA-256
         shell: pwsh
         run: |

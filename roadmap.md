@@ -160,6 +160,12 @@ entre o conteúdo e a referência no bootstrap. O mesmo smoke passou no Chrome
 com o artefato empacotado. O job `browser-semantics` passou na execução
 `49372150197`; o job Windows ainda não havia concluído.
 
+O APK Android de depuração `1.1.0+7` foi compilado localmente com
+`allowBackup=false` e `usesCleartextTraffic=false`. O CI agora verifica
+esses atributos no manifesto empacotado. O script rejeitou o APK anterior
+sem a declaração de tráfego e aceitou o novo. Instalação e login em
+aparelho continuam pendentes.
+
 - [ ] Homologar a sondagem HTTP de inicialização do Cloud Run para evitar
   receber tráfego antes de o banco estar pronto. A revisão `00092-miy` usa
   TCP em `8080`; `server.js` abre a porta antes de inicializar o banco, e
