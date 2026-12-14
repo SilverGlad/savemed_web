@@ -1,5 +1,18 @@
 # Roadmap de melhorias do frontend SaveMed
 
+## Próximas validações
+
+Os itens abaixo agrupam pendências repetidas no roadmap sem substituir seus
+critérios de aceite. Testes locais aprovados não autorizam publicação.
+
+| Frente | Evidência já disponível | Próxima verificação |
+| --- | --- | --- |
+| Cadastro e recuperação | Flutter, smoke com respostas simuladas em Chrome e Edge e rotas HTTP com PostgreSQL descartável. | Executar login por papel em homologação e confirmar recebimento e uso do código pelo relay após a rotação da credencial. |
+| Gestor e catálogo | Testes Flutter de cadastro, edição e escopo em tela estreita; gravações e isolamento testados em PostgreSQL. | Validar gravações contra a revisão de homologação e leitura com os apps antigos instalados. |
+| Android, iOS e acessibilidade | APK debug com hash e assinatura verificados; roteiros Android e iOS disponíveis. | Testar em aparelho, incluindo atualização assinada, teclado físico, TalkBack, VoiceOver e NVDA onde aplicável. |
+| Pagamentos e entrega | Fluxos simulados e casos de persistência em banco isolado. | Homologar débito/3DS e tokenização com a conta correta; confirmar regras de repasse e contrato PedMoto antes de ativar operações reais. |
+| Operação e segurança | Verificações de leitura na API publicada e diagnóstico da janela de inicialização. | Testar a sondagem HTTP em revisão sem tráfego e rotacionar os segredos expostos pelos canais autorizados. |
+
 ## CI hospedado: estado verificado
 
 O candidato local `9269f53` passou em 362 testes Flutter e na verificação de
