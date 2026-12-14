@@ -77,6 +77,12 @@ Na tela de recuperação, um código inválido ou vencido mostra o erro sem
 esperar o aviso de envio anterior desaparecer. O usuário pode reenviar, e
 o código antigo é limpo após o sucesso da nova solicitação. Para HTTP 429,
 a tela pede para aguardar, mantém o e-mail e não reenvia automaticamente.
+O estado de erro de redefinição fica no próprio diálogo e foi validado como
+região dinâmica no teste Flutter. No Chrome, o smoke opcional de recuperação
+(`SAVEMED_SMOKE_RECOVERY=1`) ainda não passa: a validação de código e de
+confirmação de senha impede a chamada de redefinição durante a automação.
+O smoke de login é independente; não considerar esse resultado como prova
+de recuperação no navegador ou de envio de e-mail em produção.
 No PostgreSQL descartável, o teste HTTP da API validou cadastro de farmácia,
 login, recuperação com envio simulado, rejeição de código reutilizado e
 troca efetiva da senha. A suíte de integração passou com 26 testes. Esse

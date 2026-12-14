@@ -9,6 +9,7 @@ void main() {
   testWidgets('expired code keeps recovery open and permits a resend', (
     tester,
   ) async {
+    final semantics = tester.ensureSemantics();
     final service = _RecoveryAuthService(
       resetError: const ApiResponseException(
         'Código inválido ou expirado',
@@ -31,6 +32,15 @@ void main() {
     await tester.tap(find.text('Redefinir senha'));
     await tester.pumpAndSettle();
     expect(find.text('Código inválido ou expirado'), findsOneWidget);
+    final error = find.bySemanticsLabel('Código inválido ou expirado');
+    expect(
+      tester
+          .getSemantics(error)
+          .getSemanticsData()
+          .flagsCollection
+          .isLiveRegion,
+      isTrue,
+    );
     expect(find.text('Recuperar conta'), findsOneWidget);
     expect(service.resetRequests, hasLength(1));
 
@@ -39,6 +49,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.forgotEmails, ['qa@example.invalid', 'qa@example.invalid']);
     expect(find.text('123456'), findsNothing);
+    expect(error, findsNothing);
+    semantics.dispose();
   });
 
   testWidgets('password recovery sends code and submits validated reset data', (

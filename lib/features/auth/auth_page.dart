@@ -456,6 +456,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
 
   bool _sendingCode = false;
   bool _resettingPassword = false;
+  String? _resetError;
   bool _codeSent = false;
   bool _showNewPassword = false;
   bool _showNewPasswordConfirmation = false;
@@ -611,6 +612,16 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
                       password: _passwordController.text,
                       confirmation: _confirmController.text,
                     ),
+                    if (_resetError case final error?) ...[
+                      const SizedBox(height: 12),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error,
+                          style: const TextStyle(color: AppColors.danger),
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -716,6 +727,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
   }
 
   void _clearRecoveryCodeData() {
+    _resetError = null;
     _codeController.clear();
     _passwordController.clear();
     _confirmController.clear();
@@ -729,7 +741,10 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     FocusScope.of(context).unfocus();
-    setState(() => _resettingPassword = true);
+    setState(() {
+      _resettingPassword = true;
+      _resetError = null;
+    });
 
     try {
       final message = await widget.service.resetPassword(
@@ -742,9 +757,7 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      messenger
-        ..clearSnackBars()
-        ..showSnackBar(SnackBar(content: Text(_cleanErrorMessage(e))));
+      setState(() => _resetError = _cleanErrorMessage(e));
     } finally {
       if (mounted) {
         setState(() => _resettingPassword = false);
