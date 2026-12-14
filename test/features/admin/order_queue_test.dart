@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -191,10 +191,12 @@ void main() {
       expect(find.text('Pedido #1'), findsOneWidget);
       expect(find.text('Pedido #2'), findsNothing);
       expect(find.text('Novos (1)'), findsOneWidget);
-      await expectLater(
-        find.byType(OrderQueuePage),
-        matchesGoldenFile('goldens/queue_${width.toInt()}.png'),
-      );
+      if (!kIsWeb) {
+        await expectLater(
+          find.byType(OrderQueuePage),
+          matchesGoldenFile('goldens/queue_${width.toInt()}.png'),
+        );
+      }
       await tester.ensureVisible(find.text('Preparando (1)'));
       await tester.tap(find.text('Preparando (1)'));
       await tester.pumpAndSettle();
