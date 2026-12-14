@@ -20,3 +20,8 @@ A chave pedido/usuário evita duplicar a notificação no app. O e-mail tem nova
 tentativa após dez minutos em caso de falha; uma interrupção entre a aceitação
 SMTP e a gravação pode resultar em reenvio. Aceitação SMTP não confirma entrega
 na caixa. O sino não é uma notificação push do sistema.
+
+Validação local: a suíte de integração da API passou com 23 testes em
+PostgreSQL descartável. O cenário de avisos persiste um pedido pago, simula
+falha SMTP, confirma que outra farmácia não recebe o aviso e verifica que a
+nova tentativa não duplica a notificação. O envio real segue pendente.
