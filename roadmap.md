@@ -862,6 +862,9 @@ Reexecução local em 03/10/2026 do comando browser completo do workflow: perman
   formulário de categoria, percorre Nome -> Descrição -> Marca no produto,
   Produto -> Preço -> Preço original -> Estoque no inventário e Produto ->
   Desconto na promoção. O foco também percorre o controle de abrir o seletor.
+  No cadastro de farmácia, o teste Flutter verifica que a ação Avançar do
+  teclado foca a confirmação da senha sem enviar dados e que Concluir envia
+  um único cadastro válido. Isso não substitui o teste com teclado físico.
   O convite administrativo valida Nome -> E-mail -> Telefone. Essas regressões
   usam plataforma desktop e não substituem a validação manual dos fluxos
   completos, do foco visível/Enter/Espaço ou o teste com leitores de tela reais.
@@ -955,6 +958,8 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
 - [x] Convite e definição segura de senha.
 - [x] Respostas de erro padronizadas com código estável e campos inválidos.
 - [ ] Validar os vínculos de catálogo no servidor publicado, em banco de homologação e com os clientes móveis antigos. A implementação local no repositório `G:\GitHub\api-savemed` valida a categoria do produto contra a farmácia (incluindo categoria global), a subcategoria contra a categoria e o produto contra a farmácia ao criar estoque; ao trocar a categoria de um produto legado, remove uma subcategoria incompatível e converte `SUBCATEGORY_ID: 0` legado em nulo. Também bloqueia mover categoria/subcategoria com produtos dependentes ou transferir produto com estoque ou princípios ativos incompatíveis. Uma edição legada apenas de nome preserva os vínculos existentes sem reescrevê-los. Treze regressões novas e a suíte API completa passaram em 03/10/2026 (184/184); são testes de rota com modelos simulados, não substituem concorrência/banco PostgreSQL real. O frontend preserva e exibe as quatro mensagens `409` de forma acionável; suíte Flutter com 334 testes e `flutter analyze` passaram. Ainda requer commit/revisão, homologação e validação/publicação compatível da API; a revisão Cloud Run ativa não foi alterada.
+
+- [x] Validar gravações de produto e estoque em PostgreSQL isolado: o cadastro legado com `SUBCATEGORY_ID: 0` grava `NULL`, vínculos com categoria ou produto de outra farmácia são rejeitados sem gravar registros, e o estoque da farmácia correta é persistido. Suíte `npm run test:postgres`: 25/25. O teste executa os handlers com identidade de farmácia simulada; não cobre a autenticação HTTP, a revisão publicada nem os binários antigos.
 
 ## Estratégia de entrega
 

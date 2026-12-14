@@ -161,12 +161,23 @@ void main() {
       'register-password-confirmation': 'Confirmar senha',
     });
     await _enter(tester, 'register-password', 'senha-farmacia-123');
+    await tester.testTextInput.receiveAction(TextInputAction.next);
+    await tester.pumpAndSettle();
+    final confirmation = find.descendant(
+      of: find.byKey(const ValueKey('register-password-confirmation')),
+      matching: find.byType(EditableText),
+    );
+    expect(
+      tester.widget<EditableText>(confirmation).focusNode.hasFocus,
+      isTrue,
+    );
+    expect(service.pharmacyRegistrations, isEmpty);
     await _enter(
       tester,
       'register-password-confirmation',
       'senha-farmacia-123',
     );
-    await _tapVisible(tester, 'Criar conta e farmácia');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
     expect(service.pharmacyRegistrations, hasLength(1));

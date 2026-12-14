@@ -83,9 +83,10 @@ jobs:
         with:
           flutter-version: 3.41.4
       - run: flutter pub get --enforce-lockfile
-      - name: Test auth, registration and pharmacy operations in Chrome
+      - name: Test auth, registration and pharmacy administration in Chrome
         run: >-
           flutter test --platform chrome test/widget_test.dart
+          test/features/admin/order_queue_test.dart
           test/features/admin/pharmacy_operation_test.dart
           test/features/auth/password_recovery_test.dart
           test/features/auth/registration_flow_test.dart
