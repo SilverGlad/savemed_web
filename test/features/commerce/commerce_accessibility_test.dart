@@ -889,7 +889,13 @@ void main() {
     }
   }
 
-  for (final status in <String?>['paid', 'pending', 'failed', null]) {
+  for (final status in <String?>[
+    'paid',
+    'pending',
+    'failed',
+    'refunded',
+    null,
+  ]) {
     testWidgets('uncertain card result reconciles before retry ($status)', (
       tester,
     ) async {
@@ -923,6 +929,14 @@ void main() {
         await tester.pumpAndSettle();
         expect(cart.subtotal, 0);
         expect(find.byType(PaymentResultPage), findsOneWidget);
+      } else if (status == 'refunded') {
+        expect(
+          find.text('Pagamento estornado. Não pague novamente este pedido.'),
+          findsOneWidget,
+        );
+        expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+        await tester.pump(const Duration(seconds: 6));
+        expect(payment.statusChecks, 1);
       } else if (status == 'failed') {
         expect(cart.subtotal, greaterThan(0));
         expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
@@ -942,6 +956,42 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('refund during Pix polling removes the code and stops polling', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.binding.setSurfaceSize(const Size(390, 1100));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final payment = _PendingPaymentController();
+    await tester.pumpWidget(
+      _commerceApp(
+        cart: CartController()..addItem(_inventoryItem()),
+        size: const Size(390, 1100),
+        textScaler: TextScaler.noScaling,
+        home: const PaymentPage(orderId: 42),
+        payment: payment,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pix').first);
+    await tester.pumpAndSettle();
+    final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
+    await tester.ensureVisible(pay);
+    await tester.tap(pay);
+    await tester.pump();
+    expect(find.text('Copiar código Pix'), findsOneWidget);
+    payment.status = 'refunded';
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump();
+    expect(find.textContaining('Pagamento estornado'), findsOneWidget);
+    expect(find.text('Copiar código Pix'), findsNothing);
+    expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+    await tester.pump(const Duration(seconds: 10));
+    expect(payment.statusChecks, 1);
+    expect(payment.calls, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   testWidgets('cart remains usable at 320px with text scaled to 200 percent', (
     tester,
@@ -1445,6 +1495,7 @@ class _TestCardController extends CardController {
 
 class _PendingPaymentController extends PaymentController {
   int calls = 0;
+  int statusChecks = 0;
   String status = 'pending';
   bool receivedCardDetails = false;
   @override
@@ -1462,11 +1513,21 @@ class _PendingPaymentController extends PaymentController {
         card['number'] == '4000000000000010' &&
         card['holderName'] == 'TESTE' &&
         card['cvv'] == '123';
-    return {'success': false, 'status': 'pending', 'code': 'PAYMENT_PENDING'};
+    if (method == PaymentMethod.pix) {
+      return {'success': true, 'qr_code': 'fixture-pix-code'};
+    }
+    return {
+      'success': false,
+      'status': 'pending',
+      'code': 'PAYMENT_PENDING',
+    };
   }
 
   @override
-  Future<String?> checkStatus({required int orderId}) async => status;
+  Future<String?> checkStatus({required int orderId}) async {
+    statusChecks++;
+    return status;
+  }
 }
 
 class _UnknownOutcomePaymentController extends PaymentController {

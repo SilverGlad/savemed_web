@@ -33,6 +33,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
   String? _pixQrCode;
   bool _pixGenerated = false;
   bool _paymentPending = false;
+  bool _paymentRefunded = false;
   bool _checkingStatus = false;
   String? _statusMessage;
   Timer? _paymentPollingTimer;
@@ -101,6 +102,12 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
       _checkingStatus = false;
       if (!mounted) return;
 
+      if (PaymentStatus.fromApi(status) == PaymentStatus.refunded) {
+        timer.cancel();
+        _showRefundedPayment();
+        return;
+      }
+
       if (PaymentStatus.fromApi(status) == PaymentStatus.failed) {
         timer.cancel();
         setState(() {
@@ -123,6 +130,16 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           ),
         );
       }
+    });
+  }
+
+  void _showRefundedPayment() {
+    setState(() {
+      _paymentPending = false;
+      _paymentRefunded = true;
+      _pixGenerated = false;
+      _pixQrCode = null;
+      _statusMessage = 'Pagamento estornado. Não pague novamente este pedido.';
     });
   }
 
@@ -323,7 +340,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           _CardSelectionPanel(cardCtrl: cardCtrl),
           const SizedBox(height: 18),
         ],
-        if (_method == PaymentMethod.pix) ...[
+        if (_method == PaymentMethod.pix && !_paymentRefunded) ...[
           _PixPanel(pixGenerated: _pixGenerated, pixQrCode: _pixQrCode),
           const SizedBox(height: 18),
         ],
@@ -336,6 +353,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           onPressed:
               paymentCtrl.loading ||
                   _paymentPending ||
+                  _paymentRefunded ||
                   (_usesCard && cardCtrl.selected == null) ||
                   (_method == PaymentMethod.pix && _pixGenerated)
               ? null
@@ -360,6 +378,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
     required PaymentController paymentCtrl,
     required double total,
   }) async {
+    if (_paymentRefunded || _paymentPending || paymentCtrl.loading) return;
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
 
@@ -450,8 +469,10 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           return;
         case PaymentStatus.failed:
           break;
-        case PaymentStatus.pending:
         case PaymentStatus.refunded:
+          _showRefundedPayment();
+          return;
+        case PaymentStatus.pending:
         case PaymentStatus.unknown:
           setState(() {
             _paymentPending = true;

@@ -1322,6 +1322,9 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
 - [ ] Obter e validar fotos comerciais correspondentes antes de transformar os produtos de demonstração em ofertas reais.
 - [ ] Validar SafeArea, teclado, retorno por gestos/botões, leitores de tela e barras do sistema no APK e em dispositivos/navegadores reais (VIS-06 e validação externa de VIS-25).
 - [ ] Executar compra integral em homologação, incluindo expiração/retomada do Pix; os testes visuais e automatizados não substituem uma transação real.
+- [x] Tratar estorno confirmado na tela de pagamento: interromper a consulta
+  periódica, ocultar o código Pix anterior e bloquear nova cobrança do pedido.
+  Testes Flutter simulam estorno durante consulta Pix e conciliação de cartão.
 - [x] Corrigir regressão ao redimensionar o carrinho; endereço e modalidade de entrega são preservados entre layouts mobile e desktop, cobertos por testes.
 - [x] Manter placeholders de produto/categoria visíveis durante o carregamento de imagens no catálogo, categorias, carrinho e busca; exibir fallback em erro. Os fallbacks do carrinho e da busca são cobertos com URL inválida e sem exceção visível.
 - Esta rodada foi apenas de identificação e registro; os itens novos permanecem pendentes, sem alteração ou publicação de interface.
