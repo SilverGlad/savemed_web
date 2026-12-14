@@ -52,6 +52,21 @@ jobs:
         run: ./scripts/fingerprint_web_entrypoint.ps1 -WebRoot build/web
       - name: Compile Android debug APK
         run: flutter build apk --debug
+      - name: Record debug APK SHA-256
+        shell: pwsh
+        run: |
+          $apk = 'build/app/outputs/flutter-apk/app-debug.apk'
+          $hash = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$apk.sha256" -Value "$hash  app-debug.apk" -Encoding ascii
+      - name: Keep debug APK for device testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: savemed-android-debug-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
 
   browser-semantics:
     runs-on: ubuntu-24.04
