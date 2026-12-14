@@ -25,6 +25,7 @@ import '../../support/in_memory_token_vault.dart';
 
 void main() {
   setUpAll(() async {
+    if (kIsWeb) return;
     final font = FontLoader('Montserrat')
       ..addFont(rootBundle.load('assets/fonts/Montserrat-Regular.ttf'));
     await font.load();
@@ -81,6 +82,13 @@ void main() {
     expect(header, findsOneWidget);
     final initialHeaderRect = tester.getRect(header);
     expect(initialHeaderRect.top, greaterThanOrEqualTo(0));
+
+    await tester.tap(find.byTooltip('Avançar banner'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 4'), findsOneWidget);
+    await tester.tap(find.byTooltip('Banner anterior pela lateral'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 4'), findsOneWidget);
 
     final scrollable = find.byType(CustomScrollView);
     await tester.drag(scrollable, const Offset(0, -600));

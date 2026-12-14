@@ -156,6 +156,32 @@ class AdminService {
     );
   }
 
+  Future<void> permanentlyDeletePharmacy(int id) async {
+    final response = await ApiClient.delete('/pharmacies/$id/permanent');
+    ApiResponse.success(
+      response,
+      expectedStatusCodes: {204},
+      fallback: 'Erro ao excluir farmácia definitivamente',
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> listNotifications(int userId) async {
+    final response = await ApiClient.get('/notifications/$userId');
+    return _decodeList(
+      response,
+      'Erro ao carregar notificações',
+    ).whereType<Map<String, dynamic>>().toList();
+  }
+
+  Future<void> markNotificationRead(int id) async {
+    final response = await ApiClient.put('/notifications/$id/read', {});
+    ApiResponse.success(
+      response,
+      expectedStatusCodes: {200},
+      fallback: 'Erro ao marcar notificação como lida',
+    );
+  }
+
   Future<List<AppUser>> listPharmacyUsers(int pharmacyId) async {
     final response = await ApiClient.get('/users/pharmacy/$pharmacyId');
     return _decodeList(

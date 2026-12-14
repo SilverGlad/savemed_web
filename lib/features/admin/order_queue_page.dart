@@ -1,5 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import 'package:savemed/core/controllers/auth_controller.dart';
 import 'package:savemed/core/api/api_error_message.dart';
 import 'package:savemed/core/domain/order_status.dart';
 import 'package:savemed/core/services/admin_service.dart';
@@ -116,6 +119,19 @@ class _OrderQueuePageState extends State<OrderQueuePage>
         _loaded = true;
         _error = null;
       });
+      if (_newCount > 0 &&
+          widget.pharmacyId != null &&
+          _foreground &&
+          !_opening &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        final message = _newCount == 1
+            ? 'Chegou um novo pedido.'
+            : 'Chegaram $_newCount novos pedidos.';
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(message)));
+        unawaited(_playOrderAlert());
+      }
     } catch (error) {
       if (mounted && generation == _generation) {
         setState(
@@ -129,6 +145,16 @@ class _OrderQueuePageState extends State<OrderQueuePage>
       if (mounted && generation == _generation) {
         setState(() => _loading = false);
       }
+    }
+  }
+
+  Future<void> _playOrderAlert() async {
+    try {
+      await SystemSound.play(SystemSoundType.alert);
+    } on PlatformException {
+      // The visual alert still works when the platform cannot play sound.
+    } on MissingPluginException {
+      // Some platforms do not implement system sounds.
     }
   }
 
@@ -200,6 +226,15 @@ class _OrderQueuePageState extends State<OrderQueuePage>
               Wrap(
                 spacing: 8,
                 children: [
+                  if (widget.pharmacyId != null &&
+                      context.read<AuthController?>()?.user?.id != null)
+                    IconButton(
+                      tooltip: 'Notificações de pedidos',
+                      icon: const Icon(Icons.notifications_outlined),
+                      onPressed: () => _showNotifications(
+                        context.read<AuthController>().user!.id,
+                      ),
+                    ),
                   if (widget.onHistory != null)
                     TextButton.icon(
                       onPressed: widget.onHistory,
@@ -319,6 +354,91 @@ class _OrderQueuePageState extends State<OrderQueuePage>
         ],
       ),
     );
+  }
+
+  Future<void> _showNotifications(int userId) => showDialog<void>(
+    context: context,
+    builder: (_) =>
+        _OrderNotificationsDialog(service: widget.service, userId: userId),
+  );
+}
+
+class _OrderNotificationsDialog extends StatefulWidget {
+  final AdminService service;
+  final int userId;
+  const _OrderNotificationsDialog({
+    required this.service,
+    required this.userId,
+  });
+
+  @override
+  State<_OrderNotificationsDialog> createState() => _OrderNotificationsState();
+}
+
+class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
+  late var _items = widget.service.listNotifications(widget.userId);
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Notificações'),
+    content: SizedBox(
+      width: 420,
+      child: FutureBuilder<List<Map<String, dynamic>>>(
+        future: _items,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Center(
+              heightFactor: 2,
+              child: CircularProgressIndicator(),
+            );
+          }
+          if (snapshot.hasError) {
+            return const Text('Não foi possível carregar os avisos.');
+          }
+          final items = snapshot.data!;
+          if (items.isEmpty) return const Text('Nenhuma notificação.');
+          return ListView(
+            shrinkWrap: true,
+            children: [
+              for (final item in items)
+                ListTile(
+                  title: Text(item['MESSAGE']?.toString() ?? ''),
+                  trailing: item['IS_READ'] == true || item['ID'] is! int
+                      ? null
+                      : IconButton(
+                          icon: const Icon(Icons.done),
+                          tooltip: 'Marcar como lida',
+                          onPressed: () => _markRead(item['ID'] as int),
+                        ),
+                ),
+            ],
+          );
+        },
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Fechar'),
+      ),
+    ],
+  );
+
+  Future<void> _markRead(int id) async {
+    try {
+      await widget.service.markNotificationRead(id);
+      if (mounted) {
+        setState(
+          () => _items = widget.service.listNotifications(widget.userId),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          const SnackBar(content: Text('Não foi possível marcar como lida.')),
+        );
+      }
+    }
   }
 }
 

@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -15,15 +14,6 @@ import 'package:savemed/features/auth/auth_page.dart';
 http.Client? cepClient;
 
 void main() {
-  setUpAll(() async {
-    final font = FontLoader('Montserrat')
-      ..addFont(rootBundle.load('assets/fonts/Montserrat-Regular.ttf'));
-    await font.load();
-    final icons = FontLoader('MaterialIcons')
-      ..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
-    await icons.load();
-  });
-
   tearDown(() {
     CepLookupService.setClientForTesting(null);
     cepClient?.close();

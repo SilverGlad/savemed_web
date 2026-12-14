@@ -148,150 +148,174 @@ class _BannerCarouselState extends State<BannerCarousel> {
           children: [
             SizedBox(
               height: height,
-              child: ScrollConfiguration(
-                behavior: _MouseDragScrollBehavior(),
-                child: MouseRegion(
-                  onEnter: (_) => setState(() => _isPaused = true),
-                  onExit: (_) => setState(() => _isPaused = false),
-                  child: Focus(
-                    onFocusChange: (focused) =>
-                        setState(() => _isPaused = focused),
-                    child: PageView.builder(
-                      controller: _controller,
-                      itemCount: banners.length,
-                      onPageChanged: (index) {
-                        setState(() => _currentIndex = index);
-                      },
-                      itemBuilder: (_, index) {
-                        final banner = banners[index];
-                        return Container(
-                          margin: const EdgeInsets.symmetric(horizontal: 6),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(30),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.primaryDark.withValues(
-                                  alpha: 0.18,
-                                ),
-                                blurRadius: 28,
-                                offset: const Offset(0, 14),
-                              ),
-                            ],
-                          ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(30),
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                banner.imageUrl != null
-                                    ? Image.network(
-                                        banner.imageUrl!,
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, __, ___) =>
-                                            Image.asset(
-                                              banner.assetPath,
-                                              fit: BoxFit.cover,
-                                            ),
-                                      )
-                                    : Image.asset(
-                                        banner.assetPath,
-                                        fit: BoxFit.cover,
-                                        alignment: Alignment.centerRight,
-                                      ),
-                                Container(
-                                  color: Colors.black.withValues(alpha: 0.38),
-                                ),
-                                Padding(
-                                  padding: EdgeInsets.all(isMobile ? 22 : 12),
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth: isMobile ? 220 : 360,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ScrollConfiguration(
+                    behavior: _MouseDragScrollBehavior(),
+                    child: MouseRegion(
+                      onEnter: (_) => setState(() => _isPaused = true),
+                      onExit: (_) => setState(() => _isPaused = false),
+                      child: Focus(
+                        onFocusChange: (focused) =>
+                            setState(() => _isPaused = focused),
+                        child: PageView.builder(
+                          controller: _controller,
+                          itemCount: banners.length,
+                          onPageChanged: (index) {
+                            setState(() => _currentIndex = index);
+                          },
+                          itemBuilder: (_, index) {
+                            final banner = banners[index];
+                            return Container(
+                              margin: const EdgeInsets.symmetric(horizontal: 6),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(30),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: AppColors.primaryDark.withValues(
+                                      alpha: 0.18,
                                     ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment: MainAxisAlignment.end,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 12,
-                                            vertical: 8,
+                                    blurRadius: 28,
+                                    offset: const Offset(0, 14),
+                                  ),
+                                ],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(30),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    banner.imageUrl != null
+                                        ? Image.network(
+                                            banner.imageUrl!,
+                                            fit: BoxFit.cover,
+                                            errorBuilder: (_, __, ___) =>
+                                                Image.asset(
+                                                  banner.assetPath,
+                                                  fit: BoxFit.cover,
+                                                ),
+                                          )
+                                        : Image.asset(
+                                            banner.assetPath,
+                                            fit: BoxFit.cover,
+                                            alignment: Alignment.centerRight,
                                           ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.accent.withValues(
-                                              alpha: 0.95,
-                                            ),
-                                            borderRadius: BorderRadius.circular(
-                                              999,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            banner.eyebrow,
-                                            style: const TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w700,
-                                              color: AppColors.textDark,
-                                            ),
-                                          ),
+                                    Container(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.38,
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: EdgeInsets.all(
+                                        isMobile ? 22 : 12,
+                                      ),
+                                      child: ConstrainedBox(
+                                        constraints: BoxConstraints(
+                                          maxWidth: isMobile ? 220 : 360,
                                         ),
-                                        const SizedBox(height: 14),
-                                        Text(
-                                          banner.title,
-                                          style: TextStyle(
-                                            fontSize: isMobile ? 28 : 38,
-                                            height: 1.02,
-                                            fontWeight: FontWeight.w700,
-                                            color: Colors.white,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Text(
-                                          banner.subtitle,
-                                          style: TextStyle(
-                                            fontSize: isMobile ? 13 : 15,
-                                            height: 1.35,
-                                            color: Colors.white.withValues(
-                                              alpha: 0.9,
-                                            ),
-                                          ),
-                                        ),
-                                        if (banner.ctaLabel.isNotEmpty) ...[
-                                          const SizedBox(height: 14),
-                                          FilledButton.icon(
-                                            onPressed: widget.onCta == null
-                                                ? null
-                                                : () => widget.onCta!(
-                                                    banner.ctaUrl,
-                                                  ),
-                                            icon: const Icon(
-                                              Icons.arrow_forward_rounded,
-                                              size: 17,
-                                            ),
-                                            label: Text(banner.ctaLabel),
-                                            style: FilledButton.styleFrom(
-                                              backgroundColor: AppColors.accent,
-                                              foregroundColor:
-                                                  AppColors.textDark,
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.end,
+                                          children: [
+                                            Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                    horizontal: 14,
-                                                    vertical: 11,
+                                                    horizontal: 12,
+                                                    vertical: 8,
                                                   ),
+                                              decoration: BoxDecoration(
+                                                color: AppColors.accent
+                                                    .withValues(alpha: 0.95),
+                                                borderRadius:
+                                                    BorderRadius.circular(999),
+                                              ),
+                                              child: Text(
+                                                banner.eyebrow,
+                                                style: const TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: AppColors.textDark,
+                                                ),
+                                              ),
                                             ),
-                                          ),
-                                        ],
-                                      ],
+                                            const SizedBox(height: 14),
+                                            Text(
+                                              banner.title,
+                                              style: TextStyle(
+                                                fontSize: isMobile ? 28 : 38,
+                                                height: 1.02,
+                                                fontWeight: FontWeight.w700,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 10),
+                                            Text(
+                                              banner.subtitle,
+                                              style: TextStyle(
+                                                fontSize: isMobile ? 13 : 15,
+                                                height: 1.35,
+                                                color: Colors.white.withValues(
+                                                  alpha: 0.9,
+                                                ),
+                                              ),
+                                            ),
+                                            if (banner.ctaLabel.isNotEmpty) ...[
+                                              const SizedBox(height: 14),
+                                              FilledButton.icon(
+                                                onPressed: widget.onCta == null
+                                                    ? null
+                                                    : () => widget.onCta!(
+                                                        banner.ctaUrl,
+                                                      ),
+                                                icon: const Icon(
+                                                  Icons.arrow_forward_rounded,
+                                                  size: 17,
+                                                ),
+                                                label: Text(banner.ctaLabel),
+                                                style: FilledButton.styleFrom(
+                                                  backgroundColor:
+                                                      AppColors.accent,
+                                                  foregroundColor:
+                                                      AppColors.textDark,
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 14,
+                                                        vertical: 11,
+                                                      ),
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
+                              ),
+                            );
+                          },
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                  if (_currentIndex > 0)
+                    PositionedDirectional(
+                      start: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(child: _edgeButton(-1)),
+                    ),
+                  if (_currentIndex < banners.length - 1)
+                    PositionedDirectional(
+                      end: 0,
+                      top: 0,
+                      bottom: 0,
+                      child: Center(child: _edgeButton(1)),
+                    ),
+                ],
               ),
             ),
             const SizedBox(height: 8),
@@ -328,6 +352,29 @@ class _BannerCarouselState extends State<BannerCarousel> {
           ],
         );
       },
+    );
+  }
+
+  Widget _edgeButton(int direction) {
+    final previous = direction < 0;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return IconButton.filled(
+      tooltip: previous ? 'Banner anterior pela lateral' : 'Avançar banner',
+      style: IconButton.styleFrom(backgroundColor: AppColors.textDark),
+      onPressed: () {
+        if (!_controller.hasClients) return;
+        final target = _currentIndex + direction;
+        if (MediaQuery.disableAnimationsOf(context)) {
+          _controller.jumpToPage(target);
+        } else {
+          _controller.animateToPage(
+            target,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+        }
+      },
+      icon: Icon(previous != rtl ? Icons.chevron_left : Icons.chevron_right),
     );
   }
 }

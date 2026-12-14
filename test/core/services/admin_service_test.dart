@@ -23,6 +23,40 @@ void main() {
     TokenStorage.resetForTesting();
   });
 
+  test('order notifications use the account list and read routes', () async {
+    final requests = <String>[];
+    ApiClient.setClientForTesting(
+      MockClient((request) async {
+        requests.add('${request.method} ${request.url.path}');
+        return request.method == 'GET'
+            ? http.Response(
+                '[{"ID":7,"MESSAGE":"Novo pedido","IS_READ":false}]',
+                200,
+              )
+            : http.Response('{}', 200);
+      }),
+    );
+    const service = AdminService();
+    final notifications = await service.listNotifications(12);
+    expect(notifications.single['IS_READ'], isFalse);
+    await service.markNotificationRead(notifications.single['ID'] as int);
+    expect(requests, [
+      'GET /api/notifications/12',
+      'PUT /api/notifications/7/read',
+    ]);
+  });
+
+  test('permanent pharmacy deletion never calls the legacy route', () async {
+    ApiClient.setClientForTesting(
+      MockClient((request) async {
+        expect(request.method, 'DELETE');
+        expect(request.url.path, '/api/pharmacies/12/permanent');
+        return http.Response('', 204);
+      }),
+    );
+    await const AdminService().permanentlyDeletePharmacy(12);
+  });
+
   test('active ingredient list requests a pharmacy-scoped catalog', () async {
     http.Request? captured;
     ApiClient.setClientForTesting(

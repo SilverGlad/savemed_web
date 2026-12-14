@@ -1,0 +1,22 @@
+# Avisos de pedidos pagos
+
+Estado verificado em produção: o sino e o relay foram publicados, e o job
+`savemed-order-alerts` executou manualmente. O agendamento permanece desligado:
+o teste direto chegou ao Gmail, mas o relay ainda recebe SMTP 535. Atualize a
+credencial do remetente no servidor e confirme a entrega pelo relay antes de
+ativar a periodicidade.
+
+O sino da Central de pedidos consulta a caixa de notificações da conta da farmácia.
+O aviso imediato na fila aberta continua independente do e-mail.
+
+Antes de ativar em produção, validar o relay SMTP em homologação e publicar a
+versão compatível de `deploy/send-reset-email.php`. Agendar a execução periódica
+de `node jobs/dispatch-paid-order-alerts.js` com acesso ao Cloud SQL e aos
+segredos do relay. Fixar `ORDER_ALERTS_SINCE` como o instante ISO 8601 da ativação,
+para não notificar sobre pedidos históricos. O job considera pedidos que já
+chegaram ao estado pago no banco; ele não concilia pagamentos.
+
+A chave pedido/usuário evita duplicar a notificação no app. O e-mail tem nova
+tentativa após dez minutos em caso de falha; uma interrupção entre a aceitação
+SMTP e a gravação pode resultar em reenvio. Aceitação SMTP não confirma entrega
+na caixa. O sino não é uma notificação push do sistema.

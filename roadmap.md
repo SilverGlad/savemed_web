@@ -1,5 +1,27 @@
 # Roadmap de melhorias do frontend SaveMed
 
+## CI hospedado: estado verificado
+
+O workflow `.github/workflows/frontend-ci.yml` já é rastreado desde
+`70c7410`. Na [execução 42547403355](https://github.com/SilverGlad/savemed_web/actions/runs/42547403355),
+o job `validate` passou. O job `browser-semantics` foi cancelado durante
+os testes de autenticação, cadastro e operação de farmácia no Chrome.
+Ainda falta uma execução hospedada completa e aprovada para a revisão candidata.
+
+Na árvore local atual, `flutter test --concurrency=1` aprovou os 351 testes.
+Esse resultado não substitui o job de Chrome nem a validação em dispositivos.
+O log hospedado apontou timeout no `setUpAll` de recuperação de senha.
+O carregamento manual de fontes foi removido dos testes funcionais de
+autenticação e mantido apenas para a comparação visual nativa da home.
+Os oito testes focados passaram no runner nativo. O Chrome local não iniciou
+os casos; a correção ainda precisa ser confirmada no CI hospedado.
+
+## Avisos de pedidos
+
+- [x] Publicar o sino na Central de pedidos e preparar o job de avisos.
+- [ ] Corrigir a autenticação do relay, confirmar a entrega pelo programa e
+  ativar o agendamento. [Estado e operação](docs/notificacoes-pedidos.md).
+
 Rechecagem de 03/10/2026 após a limpeza de dados de cartão na restauração de
 sessão: `dart format --set-exit-if-changed lib test scripts`, `flutter analyze`,
 `flutter test --concurrency=1` (349 testes), teste do fingerprint e auditoria OSV

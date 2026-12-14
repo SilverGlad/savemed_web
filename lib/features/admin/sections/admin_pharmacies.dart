@@ -79,9 +79,11 @@ class _PharmaciesPageState
         DataCell(
           _RowActions(
             onEdit: () => _showDialog(item: item),
-            onDelete: widget.canCreate ? () => _confirmDeactivate(item) : null,
-            deleteLabel: 'Inativar',
-            deleteIcon: Icons.block_outlined,
+            onDelete: _removalAction(item),
+            deleteLabel: item.isActive ? 'Inativar' : 'Excluir definitivamente',
+            deleteIcon: item.isActive
+                ? Icons.block_outlined
+                : Icons.delete_forever_outlined,
             extra: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
@@ -117,9 +119,11 @@ class _PharmaciesPageState
         _BoolChip(value: item.acceptsPickup, label: 'Retirada'),
       ],
       onEdit: () => _showDialog(item: item),
-      onDelete: widget.canCreate ? () => _confirmDeactivate(item) : null,
-      deleteLabel: 'Inativar',
-      deleteIcon: Icons.block_outlined,
+      onDelete: _removalAction(item),
+      deleteLabel: item.isActive ? 'Inativar' : 'Excluir definitivamente',
+      deleteIcon: item.isActive
+          ? Icons.block_outlined
+          : Icons.delete_forever_outlined,
       extra: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
@@ -463,6 +467,18 @@ class _PharmaciesPageState
         color: active ? AppColors.success : _AdminColors.muted,
       ),
     );
+  }
+
+  VoidCallback? _removalAction(Pharmacy pharmacy) {
+    if (!canCreate) return null;
+    return pharmacy.isActive
+        ? () => _confirmDeactivate(pharmacy)
+        : () => confirmDelete(
+            itemLabel:
+                '${pharmacy.name} (ID ${pharmacy.id}), incluindo '
+                'pedidos, usuários, catálogo e outros dados vinculados',
+            action: () => service.permanentlyDeletePharmacy(pharmacy.id),
+          );
   }
 
   Future<void> _confirmDeactivate(Pharmacy pharmacy) async {
