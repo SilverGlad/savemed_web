@@ -130,10 +130,13 @@ async function main() {
     assert.equal(resetRequests, 1, 'Reset must reach the intercepted endpoint');
     const resetError = recovery.getByText('Código inválido ou expirado');
     await resetError.first().waitFor({ state: 'attached' });
-    assert.equal(resetRequests, 1);
     await recovery.getByRole('button', { name: 'Reenviar código' }).click();
     await resetError.first().waitFor({ state: 'detached' });
     assert.equal(recoveryRequests, 2);
+    await recovery.getByRole('button', { name: 'Redefinir senha' }).click();
+    await recovery.getByText('Informe o código de 6 dígitos.').first()
+      .waitFor({ state: 'attached', timeout: 5000 });
+    assert.equal(resetRequests, 1, 'Resending must prevent submission of the previous code');
     console.log('Web recovery smoke passed: expired code displayed and resend accepted.');
   } finally {
     await browser.close();
