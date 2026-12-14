@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -105,6 +106,57 @@ void main() {
       await ApiClient.get('/private');
 
       expect(handled, 1);
+    },
+  );
+
+  test('a delayed 401 does not expire a replacement session', () async {
+    final sent = Completer<void>();
+    final response = Completer<http.Response>();
+    replaceClient(
+      MockClient((request) {
+        expect(request.headers['authorization'], 'Bearer old-session');
+        sent.complete();
+        return response.future;
+      }),
+    );
+    var handled = 0;
+    ApiClient.setUnauthorizedHandler(() async => handled++);
+    await TokenStorage.saveToken('old-session');
+    final pending = ApiClient.get('/private');
+    await sent.future;
+    await TokenStorage.saveToken('new-session');
+    response.complete(http.Response('', 401));
+
+    expect((await pending).statusCode, 401);
+    expect(handled, 0);
+    expect(await TokenStorage.getToken(), 'new-session');
+  });
+
+  test(
+    'concurrent 401 responses clear the current session only once',
+    () async {
+      final bothSent = Completer<void>();
+      final response = Completer<http.Response>();
+      var sent = 0;
+      replaceClient(
+        MockClient((_) {
+          if (++sent == 2) bothSent.complete();
+          return response.future;
+        }),
+      );
+      var handled = 0;
+      ApiClient.setUnauthorizedHandler(() async {
+        handled++;
+        await TokenStorage.clear();
+      });
+      await TokenStorage.saveToken('active-session');
+      final pending = [ApiClient.get('/first'), ApiClient.get('/second')];
+      await bothSent.future;
+      response.complete(http.Response('', 401));
+
+      await Future.wait(pending);
+      expect(handled, 1);
+      expect(await TokenStorage.getToken(), isNull);
     },
   );
 

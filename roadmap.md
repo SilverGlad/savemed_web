@@ -1100,6 +1100,9 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
 
 - [x] Preservar login válido quando o carregamento de endereços falhar, sem apresentar a autenticação como inválida.
 - [x] Diferenciar token inválido de indisponibilidade temporária durante a restauração e oferecer nova tentativa sem apagar a sessão salva.
+- [x] Ignorar, para fins de expiração, HTTP 401 de uma requisição com token
+  substituído. Os testes do cliente HTTP também confirmam que dois 401
+  simultâneos limpam a sessão atual uma única vez.
 - [x] Centralizar mensagens de conexão, timeout, autorização, validação e servidor, ocultando detalhes técnicos no login e no painel.
 - [x] Descartar controladores temporários de todos os formulários administrativos ao fechar os diálogos.
 - [x] Validar navegação administrativa móvel e desktop e publicar o lote na Hostinger em 03/09/2026.

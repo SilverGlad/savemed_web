@@ -126,9 +126,12 @@ class ApiClient {
     http.Response response,
     Map<String, String> headers,
   ) async {
-    final authenticated = headers.containsKey('Authorization');
-    if (authenticated && response.statusCode == 401) {
-      await _unauthorizedHandler?.call();
+    final authorization = headers['Authorization'];
+    if (authorization != null && response.statusCode == 401) {
+      final currentToken = await TokenStorage.getToken();
+      if (currentToken != null && authorization == 'Bearer $currentToken') {
+        await _unauthorizedHandler?.call();
+      }
     }
     return response;
   }
