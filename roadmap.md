@@ -14,7 +14,30 @@ O log hospedado apontou timeout no `setUpAll` de recuperação de senha.
 O carregamento manual de fontes foi removido dos testes funcionais de
 autenticação e mantido apenas para a comparação visual nativa da home.
 Os oito testes focados passaram no runner nativo. O Chrome local não iniciou
-os casos; a correção ainda precisa ser confirmada no CI hospedado.
+os casos, mas o job `browser-semantics` passou no
+[CI hospedado do commit d5be8d1](https://github.com/SilverGlad/savemed_web/actions/runs/49343539967).
+Nessa execução, o job Windows falhou antes dos testes por falta de `unzip`.
+O fallback com `tar` também falhou no runner Windows. A extração com
+`Expand-Archive` foi validada na
+[execução 49344235888](https://github.com/SilverGlad/savemed_web/actions/runs/49344235888).
+Nessa execução, os dois jobs passaram no commit `f2e3104`. O Chrome
+validou a recuperação de senha e o teste da home que aciona as duas setas.
+O Windows aprovou análise, testes, build Web, fingerprint e APK debug.
+O build Android local ficou sem espaço na unidade C:; a compilação
+hospedada não substitui os testes em dispositivos nem a assinatura de release.
+
+Verificação remota sem escrita: o bootstrap de produção aponta para
+`main.843c64559634bba6fa98a4bf88ccfde8cc11f3d52896191d957705e86e9261c8.dart.js`;
+o SHA-256 calculado sobre o download público corresponde ao nome do bundle.
+O HTML e o bootstrap responderam HTTP 200 com `Cache-Control: no-store`;
+o bundle versionado respondeu HTTP 200 com cache imutável por um ano.
+Os três retornaram `nosniff`, `SAMEORIGIN` e
+`Referrer-Policy: strict-origin-when-cross-origin`.
+Em 14/12, o endpoint da API usado pelo app retornou 503 durante a
+inicialização de uma instância. Os logs mostraram o início do container às
+17:12:46 UTC e `database_initialized` às 17:12:56 UTC. Depois, `/health`,
+`/api/pharmacies` e `/api/categories` responderam 200. A verificação não
+alterou a escala nem a configuração do serviço.
 
 ## Avisos de pedidos
 
@@ -344,6 +367,11 @@ Detalhes e referencias da conversa: `docs/entrega-propria-2026-09-27.md`.
 - [x] Manter a pre-visualizacao do cartao sem overflow em 320 px com texto a 200%, limitando visualmente o nome do titular e preservando a validade; regressao incluida na suite responsiva.
 - [x] Em timeout/falha de conexao, consultar o pedido antes de liberar outra tentativa; pago conclui, falha confirmada libera retry e estado pendente/desconhecido bloqueia nova cobranca. [Comportamento e limites](docs/pagamento-resultado-incerto.md).
 - [ ] Habilitar debito na conta de homologacao e validar autenticacao/3DS.
+  Evidência de homologação: o simulador retornou HTTP 200 e
+  `not_authorized` para o cenário de recusa de crédito; para débito retornou
+  HTTP 412, informando que o método estava desabilitado na conta de teste.
+  O teste foi direto na Pagar.me, sem cartão real. Não valida aprovação
+  de crédito, o checkout completo, 3DS ou a configuração de produção.
 - [ ] Migrar captura de cartao para tokenizacao e validar os requisitos PCI. A auditoria do contrato, as dependencias e os criterios de rollout estao em [diagnostico de tokenizacao](docs/payment-tokenization-discovery-2026-10-02.md). Rechecagem oficial em 03/10/2026 confirmou `card_token` para Gateway, `card_id` para PSP e proibicao de enviar cartao aberto ao servidor sem PCI; modelo da conta, chave publica, dominio liberado e suporte aditivo na API permanecem sem confirmacao. Nao habilitar integracao parcial.
 - [ ] Automatizar recuperacao no servidor de tentativas sem ID de cobranca; o frontend mantem a tentativa bloqueada enquanto a API nao confirmar um desfecho.
 - [ ] Publicar API/web e distribuir atualizacao mobile apos revisao de release.
@@ -631,7 +659,8 @@ Rechecagem read-only em 02/10/2026 às 22:55 BRT (estado anterior à publicaçã
 - [x] Expor os requisitos e status dinâmicos de senha como nós semânticos distintos para tecnologias assistivas; cobrir pendente, não atendido e atendido em teste de widget. Leitores de tela reais permanecem pendentes.
 - [x] Separar a suíte completa (runner `windows-2025`) da suíte browser (runner `ubuntu-24.04`); os 49 testes de widgets de auth/cadastro/admin/operação de farmácia passaram no Chrome Linux com Flutter 3.41.4/Chrome 154. O teste usa clientes HTTP falsos por padrão para não atingir SaveMed/ViaCEP reais. Na comparação da suíte completa Linux, 251/263 passaram e os 12 restantes são somente goldens com divergência de pixels; a suíte completa passa no host Windows. O runner Chrome do Windows continua com falha do harness. A suíte maior de formulários administrativos fica no job Windows; no Chrome ela trava em `setUpAll` sem iniciar casos (causa não confirmada) e não foi incluída no gate browser.
 - [x] Revalidar em 28/09/2026 a compilação Android debug adicionada ao CI: `flutter build apk --debug` concluiu localmente.
-- [ ] Rastrear o workflow no repositório e confirmar a primeira execução hospedada do GitHub Actions. Rechecagem read-only em 03/10/2026: `origin/main` continua no SHA `70f7a18bdd661988bad6ef29c9f55b60d1b014ca` e não contém `.github/workflows/frontend-ci.yml`; o workflow permanece local e não rastreado nesta branch. O YAML foi parseado localmente. O gate browser inclui as suítes isoladas de recuperação de senha e header, mas ainda não teve execução hospedada. Ambos os jobs usam `actions/checkout@v7.0.1`, SHA fixo `3d3c42e5aac5ba805825da76410c181273ba90b1` (runtime Node 24). O SDK segue pinado em Flutter 3.41.4, igual ao ambiente validado. A auditoria OSV passou em 03/10 sem advisory conhecida nas 85 dependências hospedadas. A execução hospedada requer integrar o arquivo ao repositório.
+- [x] Rastrear o workflow e confirmar execução hospedada do GitHub Actions; veja o estado e as evidências no início deste roadmap.
+- [x] Confirmar os jobs Windows e Chrome aprovados na mesma revisão candidata antes da integração: execução 49344235888, commit `f2e3104`.
   Diagnóstico adicional do runner Chrome Windows em 02/10/2026: tanto os testes de auth/cadastro quanto o teste puro `number_parser_test.dart` param no evento `testStart` `loading <arquivo>` mesmo com o host Flutter em HTTP 200 e Chrome respondendo; não chegam a iniciar casos após 30 s. As execuções foram interrompidas e não contam como falha da aplicação nem como aprovação browser. O job Ubuntu e a primeira execução hospedada continuam necessários.
   Reexecução local do comando browser do workflow em 02/10/2026 com Chrome 154: carregou `widget_test.dart`, mas não iniciou o primeiro caso em 45 s; processo interrompido. O CI browser continua restrito ao runner Ubuntu, aguardando integração/publicação do workflow.
   Nova tentativa local em 03/10/2026: o comando browser completo e, depois, apenas `password_recovery_test.dart` abriram Chrome headless e permaneceram em `loading <arquivo>` sem iniciar casos. Ambos foram interrompidos após mais de 60 s; portanto o teste browser desta máquina segue inconclusivo. A suíte Flutter completa passou com 334 testes; a checagem global de formatação também passou após formatar `test/widget_test.dart`. `dart run scripts/check_pub_advisories.dart` passou sem advisory nas 85 dependências hospedadas. `flutter build web --release --base-href /savemed/ --no-web-resources-cdn` e fingerprint local concluídos em 03/10/2026; após a correção do header local, o bundle resultante foi `main.db1f583a79acb90f00f2bf6788ea212715cca74350dcb5cf3647e008e9bcb22c.dart.js`, não publicado. A produção continua em `06ab`. `flutter build apk --debug` também passou; sem instalação em dispositivo nem publicação mobile.
