@@ -689,7 +689,9 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       messenger.showSnackBar(SnackBar(content: Text(message)));
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(_cleanErrorMessage(e))));
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(_cleanErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() => _sendingCode = false);
@@ -740,7 +742,9 @@ class _ForgotPasswordDialogState extends State<_ForgotPasswordDialog> {
       Navigator.of(context).pop();
     } catch (e) {
       if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text(_cleanErrorMessage(e))));
+      messenger
+        ..clearSnackBars()
+        ..showSnackBar(SnackBar(content: Text(_cleanErrorMessage(e))));
     } finally {
       if (mounted) {
         setState(() => _resettingPassword = false);

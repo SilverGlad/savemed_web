@@ -73,6 +73,10 @@ O teste limita a navegação ao preview local e intercepta a requisição de log
 Na recuperação de senha, os testes confirmam que acionamentos simultâneos não
 duplicam nem o pedido de código nem a redefinição. A entrega real por e-mail
 continua dependendo da configuração do relay.
+Na tela de recuperação, um código inválido ou vencido mostra o erro sem
+esperar o aviso de envio anterior desaparecer. O usuário pode reenviar, e
+o código antigo é limpo após o sucesso da nova solicitação. Para HTTP 429,
+a tela pede para aguardar, mantém o e-mail e não reenvia automaticamente.
 No PostgreSQL descartável, o teste HTTP da API validou cadastro de farmácia,
 login, recuperação com envio simulado, rejeição de código reutilizado e
 troca efetiva da senha. A suíte de integração passou com 26 testes. Esse

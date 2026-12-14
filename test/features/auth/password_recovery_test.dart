@@ -6,6 +6,41 @@ import 'package:savemed/core/theme/app_theme.dart';
 import 'package:savemed/features/auth/auth_page.dart';
 
 void main() {
+  testWidgets('expired code keeps recovery open and permits a resend', (
+    tester,
+  ) async {
+    final service = _RecoveryAuthService(
+      resetError: const ApiResponseException(
+        'Código inválido ou expirado',
+        400,
+      ),
+    );
+    await tester.pumpWidget(MaterialApp(home: AuthPage(authService: service)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Esqueci minha senha'));
+    await tester.pumpAndSettle();
+    Future<void> enter(String key, String text) =>
+        tester.enterText(find.byKey(ValueKey(key)), text);
+    await enter('forgot-email', 'qa@example.invalid');
+    await tester.tap(find.text('Enviar código'));
+    await tester.pumpAndSettle();
+    await enter('forgot-code', '123456');
+    await enter('forgot-password', 'qa-password-123');
+    await enter('forgot-password-confirmation', 'qa-password-123');
+    await tester.ensureVisible(find.text('Redefinir senha'));
+    await tester.tap(find.text('Redefinir senha'));
+    await tester.pumpAndSettle();
+    expect(find.text('Código inválido ou expirado'), findsOneWidget);
+    expect(find.text('Recuperar conta'), findsOneWidget);
+    expect(service.resetRequests, hasLength(1));
+
+    await tester.ensureVisible(find.text('Reenviar código'));
+    await tester.tap(find.text('Reenviar código'));
+    await tester.pumpAndSettle();
+    expect(service.forgotEmails, ['qa@example.invalid', 'qa@example.invalid']);
+    expect(find.text('123456'), findsNothing);
+  });
+
   testWidgets('password recovery sends code and submits validated reset data', (
     tester,
   ) async {
@@ -350,11 +385,13 @@ class _RecoveryAuthService extends AuthService {
     this.failCodeRequest = false,
     this.failCodeRequestOnAttempt,
     this.codeRequestError,
+    this.resetError,
   });
 
   final bool failCodeRequest;
   final int? failCodeRequestOnAttempt;
   final Object? codeRequestError;
+  final Object? resetError;
   final List<String> forgotEmails = [];
   final List<({String email, String code, String password})> resetRequests = [];
 
@@ -375,6 +412,7 @@ class _RecoveryAuthService extends AuthService {
     required String password,
   }) async {
     resetRequests.add((email: email, code: code, password: password));
+    if (resetError case final error?) throw error;
     return 'Senha redefinida';
   }
 }
