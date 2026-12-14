@@ -142,7 +142,8 @@ class AuthService {
     String query,
   ) async {
     final response = await ApiClient.get(
-      '/access-requests/pharmacies?q=${Uri.encodeQueryComponent(query.trim())}',
+      '/access-requests/pharmacies',
+      query: {'q': query.trim()},
     );
     final data = ApiResponse.list(
       response,

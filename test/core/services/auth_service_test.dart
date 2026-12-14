@@ -12,6 +12,30 @@ import 'package:savemed/core/storage/token_storage.dart';
 import '../../support/in_memory_token_vault.dart';
 
 void main() {
+  test('pharmacy access search sends one intact query parameter', () async {
+    TokenStorage.resetForTesting();
+    TokenStorage.setVaultForTesting(InMemoryTokenVault());
+    SharedPreferences.setMockInitialValues({});
+    final client = MockClient((request) async {
+      expect(request.url.path, '/api/access-requests/pharmacies');
+      expect(request.url.queryParameters, {'q': 'São João & Filhos + Centro'});
+      return http.Response('[]', 200);
+    });
+    ApiClient.setClientForTesting(client);
+    addTearDown(() {
+      ApiClient.setClientForTesting(null);
+      client.close();
+      TokenStorage.resetForTesting();
+    });
+
+    expect(
+      await const AuthService().searchPharmaciesForAccess(
+        ' São João & Filhos + Centro ',
+      ),
+      isEmpty,
+    );
+  });
+
   test(
     'password recovery requests the current API route and email field',
     () async {
