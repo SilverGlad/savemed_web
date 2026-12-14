@@ -1004,8 +1004,10 @@ Reexecução local em 03/10/2026 do comando browser completo do workflow: perman
   e controles de visibilidade expõem campo e ação acessíveis.
 - [ ] Teclado físico nos fluxos completos de cadastro e gestor; confirmar ordem,
   foco visível, Enter/Espaço e leitor de tela em navegadores/dispositivos reais.
-  Cobertura automatizada adicional: Tab percorre CPF, nome, e-mail, telefone e
-  senha no cadastro de cliente; no gestor, valida Nome -> CNPJ -> Telefone ->
+  Cobertura automatizada adicional: Tab percorre CPF, nome, e-mail, telefone,
+  senha, Mostrar senha e confirmação no cadastro de cliente. Shift+Tab
+  retorna pela ação de visibilidade até a senha sem enviar o formulário.
+  No gestor, a cobertura valida Nome -> CNPJ -> Telefone ->
   Cidade -> UF -> CEP no cadastro de farmácia, alcança o seletor de farmácia no
   formulário de categoria, percorre Nome -> Descrição -> Marca no produto,
   Produto -> Preço -> Preço original -> Estoque no inventário e Produto ->
