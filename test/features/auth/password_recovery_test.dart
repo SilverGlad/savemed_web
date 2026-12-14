@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:savemed/core/api/api_response.dart';
 import 'package:savemed/core/services/auth_service.dart';
@@ -26,7 +27,25 @@ void main() {
     await tester.tap(find.text('Enviar código'));
     await tester.pumpAndSettle();
     await enter('forgot-code', '123456');
+    bool focused(String key) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.byKey(ValueKey(key)),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .focusNode
+        .hasFocus;
+    expect(focused('forgot-code'), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focused('forgot-password'), isTrue);
     await enter('forgot-password', 'qa-password-123');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focused('forgot-password-confirmation'), isTrue);
     await enter('forgot-password-confirmation', 'qa-password-123');
     await tester.ensureVisible(find.text('Redefinir senha'));
     await tester.tap(find.text('Redefinir senha'));
