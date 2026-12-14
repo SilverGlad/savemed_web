@@ -32,6 +32,8 @@ Gere homologação em `build/web-qa`, nunca na saída de produção. Antes do
 upload, execute o [teste de login Web local](roadmap.md) com
 `SAVEMED_EXPECTED_LOGIN_URL=https://api-savemed-146487220267.southamerica-east1.run.app/api/users/login`
 para confirmar o destino no bundle sem enviar credenciais ao servidor.
+Defina também `SAVEMED_SMOKE_RECOVERY=1` para validar o destino da recuperação,
+o tratamento de código vencido e o reenvio. O teste simula a API; não envia e-mail.
 
 Depois do pós-processamento, confirme que `flutter_bootstrap.js` aponta para um
 arquivo existente `main.<sha256>.dart.js` e que o SHA-256 do arquivo corresponde

@@ -13,6 +13,7 @@ async function main() {
       serviceWorkers: 'block',
     });
     const attempts = [];
+    const recoveryUrls = [];
     let recoveryRequests = 0;
     let resetRequests = 0;
     await context.route('**/*', (route) => {
@@ -24,6 +25,7 @@ async function main() {
       if (request.method() === 'POST' && !request.isNavigationRequest()) {
         const path = destination.pathname;
         if (path === '/api/users/forgot-password' || path === '/api/users/reset-password') {
+          recoveryUrls.push(destination.href);
           const reset = path.endsWith('/reset-password');
           if (reset) resetRequests++;
           else recoveryRequests++;
@@ -133,6 +135,11 @@ async function main() {
     await recovery.getByRole('button', { name: 'Reenviar código' }).click();
     await resetError.first().waitFor({ state: 'detached' });
     assert.equal(recoveryRequests, 2);
+    if (expectedLoginUrl) {
+      const forgotUrl = new URL('forgot-password', expectedLoginUrl).href;
+      const resetUrl = new URL('reset-password', expectedLoginUrl).href;
+      assert.deepEqual(recoveryUrls, [forgotUrl, resetUrl, forgotUrl]);
+    }
     await recovery.getByRole('button', { name: 'Redefinir senha' }).click();
     await recovery.getByText('Informe o código de 6 dígitos.').first()
       .waitFor({ state: 'attached', timeout: 5000 });
