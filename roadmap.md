@@ -50,6 +50,18 @@ e `/api/users/pharmacy/1`, com `/health` saudável. Isso confirma a
 exigência de autenticação nessas rotas, não o isolamento entre farmácias
 com sessões válidas.
 
+## Identidade dos apps
+
+A comparação com `origin/main` manteve os identificadores Android
+`com.bravelight.save_med` e iOS `com.bravelight.savemed`. A versão no
+repositório passou de `1.0.3+6` para `1.1.0+7`. Essa comparação é de código:
+antes de distribuir, ainda é necessário confrontar o número com o último
+build de cada loja e validar assinatura e instalação sem desinstalar.
+Na inspeção do código, o manifesto principal Android mantém
+`android:allowBackup="false"` e o iOS não declara liberação global de
+App Transport Security. A configuração efetiva ainda deve ser conferida
+nos artefatos assinados antes da distribuição.
+
 ## Avisos de pedidos
 
 - [x] Publicar o sino na Central de pedidos e preparar o job de avisos.

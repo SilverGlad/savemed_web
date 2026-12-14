@@ -14,6 +14,17 @@ $actual = (Get-FileHash ./app-debug.apk -Algorithm SHA256).Hash
 if ($actual -ne $expected) { throw 'APK SHA-256 mismatch' }
 ```
 
+With Android Build-Tools on PATH, inspect identity and signing:
+
+```powershell
+aapt dump badging ./app-debug.apk | Select-String '^package:|^uses-permission:'
+apksigner verify --print-certs ./app-debug.apk
+```
+
+For the current candidate, compare against `com.bravelight.save_med` and
+version `1.1.0+7`. The debug certificate is expected for this artifact;
+it does not establish compatibility with the Play Store signing key.
+
 Use a dedicated emulator or test device without the Play Store installation.
 Run `adb devices -l` first and check that the intended device is listed as
 `device`, not `unauthorized` or `offline`. If no device is listed, the build
