@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:savemed/core/controllers/auth_controller.dart';
+import 'package:savemed/models/user.dart';
 import 'package:savemed/core/api/api_response.dart';
 import 'package:savemed/core/services/admin_service.dart';
 import 'package:savemed/core/theme/app_theme.dart';
@@ -36,6 +39,50 @@ CustomerOrder order(
 );
 
 void main() {
+  testWidgets('pharmacy can read an order notification on a narrow screen', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(320, 480));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final auth = AuthController()
+      ..user = AppUser.fromJson({
+        'ID': 12,
+        'NAME': 'QA',
+        'EMAIL': 'qa@example.invalid',
+        'USER_ROLE': 'pharmacy_admin',
+        'PHARMACY_ID': 5,
+      });
+    addTearDown(auth.dispose);
+    final service = _Service();
+    await tester.pumpWidget(
+      ChangeNotifierProvider.value(
+        value: auth,
+        child: MaterialApp(
+          home: Scaffold(body: OrderQueuePage(service: service, pharmacyId: 5)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Notificações de pedidos'));
+    await tester.pumpAndSettle();
+    expect(find.text('Novo pedido #42'), findsOneWidget);
+    expect(service.notificationUser, 12);
+    await tester.tap(find.byTooltip('Marcar como lida'));
+    await tester.pumpAndSettle();
+    expect(service.readNotification, 42);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byIcon(Icons.done),
+      ),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   setUpAll(() async {
     await (FontLoader(
       'Montserrat',
@@ -189,6 +236,24 @@ void main() {
 }
 
 class _Service extends AdminService {
+  int? notificationUser;
+  int? readNotification;
+
+  @override
+  Future<List<Map<String, dynamic>>> listNotifications(int userId) async {
+    notificationUser = userId;
+    return [
+      {
+        'ID': 42,
+        'MESSAGE': 'Novo pedido #42',
+        'IS_READ': readNotification == 42,
+      },
+    ];
+  }
+
+  @override
+  Future<void> markNotificationRead(int id) async => readNotification = id;
+
   List<CustomerOrder> orders = [
     order(1),
     order(2, stage: 'preparing'),

@@ -38,6 +38,11 @@ inicialização de uma instância. Os logs mostraram o início do container às
 17:12:46 UTC e `database_initialized` às 17:12:56 UTC. Depois, `/health`,
 `/api/pharmacies` e `/api/categories` responderam 200. A verificação não
 alterou a escala nem a configuração do serviço.
+Na revisão publicada, uma checagem sem sessão recebeu HTTP 401 em
+`/api/users/me`, `/api/notifications/1`, `/api/orders/financial-summary`
+e `/api/users/pharmacy/1`, com `/health` saudável. Isso confirma a
+exigência de autenticação nessas rotas, não o isolamento entre farmácias
+com sessões válidas.
 
 ## Avisos de pedidos
 

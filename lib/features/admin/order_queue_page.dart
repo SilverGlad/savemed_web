@@ -381,6 +381,7 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     title: const Text('Notificações'),
+    scrollable: true,
     content: SizedBox(
       width: 420,
       child: FutureBuilder<List<Map<String, dynamic>>>(
@@ -397,8 +398,8 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
           }
           final items = snapshot.data!;
           if (items.isEmpty) return const Text('Nenhuma notificação.');
-          return ListView(
-            shrinkWrap: true,
+          return Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
               for (final item in items)
                 ListTile(
@@ -428,9 +429,9 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
     try {
       await widget.service.markNotificationRead(id);
       if (mounted) {
-        setState(
-          () => _items = widget.service.listNotifications(widget.userId),
-        );
+        setState(() {
+          _items = widget.service.listNotifications(widget.userId);
+        });
       }
     } catch (_) {
       if (mounted) {
