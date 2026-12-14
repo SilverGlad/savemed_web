@@ -116,6 +116,15 @@ responderam 200, e `/api/users/me` sem sessão respondeu 401, com os cabeçalhos
 O preflight do login Web respondeu 204 e aceitou os cabeçalhos enviados pelo
 app. Essa checagem não executou login nem validou os binários das lojas.
 
+Na mesma revisão, o incidente voltou às 19:11 UTC: `server_started` às
+19:11:51, HTTP 503 até a inicialização do banco às 19:12:01 e, na checagem
+seguinte, HTTP 200 em `/health`, `/api/categories` e `/api/pharmacies`.
+O Cloud SQL estava `RUNNABLE`; a revisão usa escala mínima zero e
+sondagem TCP. O teste SMTP direto autenticou e a Hostinger aceitou uma
+mensagem de teste. Isso não confirma recebimento nem o disparo pela API
+de produção. Recuperação de senha e alertas de pedido seguem pendentes
+de teste ponta a ponta.
+
 Para compilar contra uma API de homologação, use
 `flutter build web --release --base-href /savemed/ --no-web-resources-cdn --output build/web-qa --dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api`,
 trocando o exemplo pelo endereço de homologação, sem barra final. Use
@@ -1324,12 +1333,16 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
 - [ ] Executar compra integral em homologação, incluindo expiração/retomada do Pix; os testes visuais e automatizados não substituem uma transação real.
 - [x] Tratar estorno confirmado na tela de pagamento: interromper a consulta
   periódica, ocultar o código Pix anterior e bloquear nova cobrança do pedido.
-  Testes Flutter simulam estorno durante consulta Pix e conciliação de cartão.
+  Testes Flutter simulam estorno na resposta direta do Pix, durante a
+  consulta periódica e na conciliação de cartão. O checkout não libera
+  outra cobrança após receber o estado de estorno confirmado.
 - [x] Exibir o código Pix retornado com `success: true` e `status: pending`,
   sem liberar nova cobrança enquanto a confirmação estiver pendente.
 - [x] Ocultar o código Pix após `expires_at` sem alterar o estado financeiro.
   A interface mantém a consulta e bloqueia outra cobrança até a API informar
-  falha. O teste simulado confirma que a retomada exige um novo acionamento.
+  falha. Os testes simulam tanto o código que vence na tela quanto o código
+  já vencido na resposta inicial, que nunca aparece para copiar. Nos dois
+  casos, a retomada exige um novo acionamento após a falha confirmada pela API.
 - [x] Corrigir regressão ao redimensionar o carrinho; endereço e modalidade de entrega são preservados entre layouts mobile e desktop, cobertos por testes.
 - [x] Manter placeholders de produto/categoria visíveis durante o carregamento de imagens no catálogo, categorias, carrinho e busca; exibir fallback em erro. Os fallbacks do carrinho e da busca são cobertos com URL inválida e sem exceção visível.
 - Esta rodada foi apenas de identificação e registro; os itens novos permanecem pendentes, sem alteração ou publicação de interface.

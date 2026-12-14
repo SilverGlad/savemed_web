@@ -958,96 +958,116 @@ void main() {
     });
   }
 
-  testWidgets('refund during Pix polling removes the code and stops polling', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(const Size(390, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final payment = _PendingPaymentController();
-    await tester.pumpWidget(
-      _commerceApp(
-        cart: CartController()..addItem(_inventoryItem()),
-        size: const Size(390, 1100),
-        textScaler: TextScaler.noScaling,
-        home: const PaymentPage(orderId: 42),
-        payment: payment,
-      ),
+  for (final immediateRefund in [false, true]) {
+    testWidgets(
+      'Pix refund hides the code and stops polling (immediate: $immediateRefund)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.binding.setSurfaceSize(const Size(390, 1100));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final payment = _PendingPaymentController()
+          ..immediateRefund = immediateRefund;
+        await tester.pumpWidget(
+          _commerceApp(
+            cart: CartController()..addItem(_inventoryItem()),
+            size: const Size(390, 1100),
+            textScaler: TextScaler.noScaling,
+            home: const PaymentPage(orderId: 42),
+            payment: payment,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pix').first);
+        await tester.pumpAndSettle();
+        final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
+        await tester.ensureVisible(pay);
+        await tester.tap(pay);
+        await tester.pump();
+        if (!immediateRefund) {
+          expect(find.text('Copiar código Pix'), findsOneWidget);
+          payment.status = 'refunded';
+          await tester.pump(const Duration(seconds: 5));
+          await tester.pump();
+        }
+        expect(find.textContaining('Pagamento estornado'), findsOneWidget);
+        expect(find.text('Copiar código Pix'), findsNothing);
+        expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+        await tester.tap(find.text('Crédito').first, warnIfMissed: false);
+        await tester.pump();
+        expect(pay, findsOneWidget);
+        await tester.pump(const Duration(seconds: 10));
+        expect(payment.statusChecks, immediateRefund ? 0 : 1);
+        expect(payment.calls, 1);
+        await tester.pumpWidget(const SizedBox());
+      },
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pix').first);
-    await tester.pumpAndSettle();
-    final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
-    await tester.ensureVisible(pay);
-    await tester.tap(pay);
-    await tester.pump();
-    expect(find.text('Copiar código Pix'), findsOneWidget);
-    payment.status = 'refunded';
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-    expect(find.textContaining('Pagamento estornado'), findsOneWidget);
-    expect(find.text('Copiar código Pix'), findsNothing);
-    expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
-    await tester.tap(find.text('Crédito').first, warnIfMissed: false);
-    await tester.pump();
-    expect(pay, findsOneWidget);
-    await tester.pump(const Duration(seconds: 10));
-    expect(payment.statusChecks, 1);
-    expect(payment.calls, 1);
-    await tester.pumpWidget(const SizedBox());
-  });
+  }
 
-  testWidgets('expired Pix hides its code without unlocking another charge', (
-    tester,
-  ) async {
-    SharedPreferences.setMockInitialValues({});
-    await tester.binding.setSurfaceSize(const Size(390, 1100));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-    final payment = _PendingPaymentController();
-    await tester.pumpWidget(
-      _commerceApp(
-        cart: CartController()..addItem(_inventoryItem()),
-        size: const Size(390, 1100),
-        textScaler: TextScaler.noScaling,
-        home: const PaymentPage(orderId: 42),
-        payment: payment,
-      ),
+  for (final alreadyExpired in [false, true]) {
+    testWidgets(
+      'expired Pix hides its code without unlocking another charge (already expired: $alreadyExpired)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        await tester.binding.setSurfaceSize(const Size(390, 1100));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        final payment = _PendingPaymentController();
+        await tester.pumpWidget(
+          _commerceApp(
+            cart: CartController()..addItem(_inventoryItem()),
+            size: const Size(390, 1100),
+            textScaler: TextScaler.noScaling,
+            home: const PaymentPage(orderId: 42),
+            payment: payment,
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Pix').first);
+        await tester.pumpAndSettle();
+        final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
+        await tester.ensureVisible(pay);
+        payment.pixExpiry = DateTime.now()
+            .add(Duration(seconds: alreadyExpired ? -3 : 3))
+            .toIso8601String();
+        await tester.tap(pay);
+        await tester.pump();
+        expect(
+          find.text('Copiar código Pix'),
+          alreadyExpired ? findsNothing : findsOneWidget,
+        );
+        if (alreadyExpired) {
+          expect(find.textContaining('O código Pix expirou.'), findsOneWidget);
+          expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+        }
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump(const Duration(seconds: 4));
+        expect(find.textContaining('O código Pix expirou.'), findsOneWidget);
+        expect(find.text('Copiar código Pix'), findsNothing);
+        expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+        await tester.pump(const Duration(seconds: 5));
+        expect(payment.statusChecks, 1);
+        expect(payment.calls, 1);
+        expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+        payment.status = 'failed';
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pump();
+        expect(tester.widget<SaveMedButton>(pay).onPressed, isNotNull);
+        expect(payment.calls, 1);
+        payment.pixExpiry = null;
+        await tester.ensureVisible(pay);
+        await tester.tap(pay);
+        await tester.pump();
+        expect(payment.calls, 2);
+        expect(find.text('Copiar código Pix'), findsOneWidget);
+        expect(find.textContaining('Pagamento não aprovado'), findsNothing);
+        await tester.pumpWidget(const SizedBox());
+      },
     );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Pix').first);
-    await tester.pumpAndSettle();
-    final pay = find.widgetWithText(SaveMedButton, 'Gerar Pix');
-    await tester.ensureVisible(pay);
-    payment.pixExpiry = DateTime.now()
-        .add(const Duration(seconds: 3))
-        .toIso8601String();
-    await tester.tap(pay);
-    await tester.pump();
-    expect(find.text('Copiar código Pix'), findsOneWidget);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await tester.pump(const Duration(seconds: 4));
-    expect(find.textContaining('O código Pix expirou.'), findsOneWidget);
-    expect(find.text('Copiar código Pix'), findsNothing);
-    expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
-    await tester.pump(const Duration(seconds: 5));
-    expect(payment.statusChecks, 1);
-    expect(payment.calls, 1);
-    expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
-    payment.status = 'failed';
-    await tester.pump(const Duration(seconds: 5));
-    await tester.pump();
-    expect(tester.widget<SaveMedButton>(pay).onPressed, isNotNull);
-    expect(payment.calls, 1);
-    payment.pixExpiry = null;
-    await tester.ensureVisible(pay);
-    await tester.tap(pay);
-    await tester.pump();
-    expect(payment.calls, 2);
-    expect(find.text('Copiar código Pix'), findsOneWidget);
-    expect(find.textContaining('Pagamento não aprovado'), findsNothing);
-    await tester.pumpWidget(const SizedBox());
-  });
+  }
 
   testWidgets('cart remains usable at 320px with text scaled to 200 percent', (
     tester,
@@ -1550,6 +1570,7 @@ class _TestCardController extends CardController {
 }
 
 class _PendingPaymentController extends PaymentController {
+  bool immediateRefund = false;
   String? pixExpiry;
   int calls = 0;
   int statusChecks = 0;
@@ -1565,6 +1586,7 @@ class _PendingPaymentController extends PaymentController {
     required String deviceId,
   }) async {
     calls++;
+    if (immediateRefund) return {'success': false, 'status': 'refunded'};
     receivedCardDetails =
         card != null &&
         card['number'] == '4000000000000010' &&

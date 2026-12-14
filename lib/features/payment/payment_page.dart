@@ -461,6 +461,11 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
 
     if (!context.mounted) return;
 
+    if (PaymentStatus.fromApi(result['status']) == PaymentStatus.refunded) {
+      _showRefundedPayment();
+      return;
+    }
+
     final pixCode = result['qr_code'];
     if (_method == PaymentMethod.pix &&
         result['success'] == true &&
