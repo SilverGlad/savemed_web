@@ -930,6 +930,7 @@ void main() {
         expect(cart.subtotal, 0);
         expect(find.byType(PaymentResultPage), findsOneWidget);
       } else if (status == 'refunded') {
+        expect(find.text('Adicionar cartão'), findsNothing);
         expect(
           find.text('Pagamento estornado. Não pague novamente este pedido.'),
           findsOneWidget,
@@ -987,6 +988,9 @@ void main() {
     expect(find.textContaining('Pagamento estornado'), findsOneWidget);
     expect(find.text('Copiar código Pix'), findsNothing);
     expect(tester.widget<SaveMedButton>(pay).onPressed, isNull);
+    await tester.tap(find.text('Crédito').first, warnIfMissed: false);
+    await tester.pump();
+    expect(pay, findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
     expect(payment.statusChecks, 1);
     expect(payment.calls, 1);

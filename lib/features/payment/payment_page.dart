@@ -60,7 +60,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
         (_cardController?.cards.isNotEmpty ?? false);
     if (!hasCardDetails) return;
     _cardController?.clear();
-    if (mounted) {
+    if (mounted && !_paymentRefunded) {
       setState(() {
         _statusMessage =
             'Por segurança, os dados do cartão foram apagados. Informe-os novamente para continuar.';
@@ -261,14 +261,16 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
         const SizedBox(height: 18),
         LayoutBuilder(
           builder: (context, constraints) {
+            bool canChangeMethod() =>
+                !_paymentPending && !_paymentRefunded && !paymentCtrl.loading;
             final buttons = [
               _PaymentMethodButton(
                 label: 'Crédito',
                 icon: Icons.credit_card_outlined,
                 selected: _method == PaymentMethod.credit,
-                enabled: !_paymentPending && !paymentCtrl.loading,
+                enabled: canChangeMethod(),
                 onTap: () => setState(() {
-                  if (_paymentPending || paymentCtrl.loading) return;
+                  if (!canChangeMethod()) return;
                   _method = PaymentMethod.credit;
                   _resetPix();
                 }),
@@ -277,9 +279,9 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
                 label: 'Débito',
                 icon: Icons.account_balance_wallet_outlined,
                 selected: _method == PaymentMethod.debit,
-                enabled: !_paymentPending && !paymentCtrl.loading,
+                enabled: canChangeMethod(),
                 onTap: () => setState(() {
-                  if (_paymentPending || paymentCtrl.loading) return;
+                  if (!canChangeMethod()) return;
                   _method = PaymentMethod.debit;
                   _resetPix();
                 }),
@@ -288,9 +290,9 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
                 label: 'Pix',
                 icon: Icons.qr_code_2_outlined,
                 selected: _method == PaymentMethod.pix,
-                enabled: !_paymentPending && !paymentCtrl.loading,
+                enabled: canChangeMethod(),
                 onTap: () => setState(() {
-                  if (_paymentPending || paymentCtrl.loading) return;
+                  if (!canChangeMethod()) return;
                   _method = PaymentMethod.pix;
                   _resetPix();
                 }),
@@ -331,7 +333,7 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
           ),
           const SizedBox(height: 16),
         ],
-        if (_usesCard) ...[
+        if (_usesCard && !_paymentRefunded) ...[
           const Text(
             'Por segurança, os dados do cartão não ficam salvos. Em outra tentativa, informe-os novamente.',
             style: TextStyle(color: AppColors.textLight),
