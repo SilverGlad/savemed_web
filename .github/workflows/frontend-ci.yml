@@ -27,7 +27,9 @@ jobs:
           set -euo pipefail
           [[ "$#" == 5 && "$1" == -q && "$2" == -o && "$4" == -d ]]
           mkdir -p "$5"
-          tar.exe -xf "$3" -C "$5"
+          archive="$(cygpath -au "$3")"
+          cd "$5"
+          tar.exe -xf - < "$archive"
           EOF
             chmod +x "$bin/unzip"
             cygpath -w "$bin" >> "$GITHUB_PATH"
