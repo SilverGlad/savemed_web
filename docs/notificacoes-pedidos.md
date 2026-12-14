@@ -8,6 +8,9 @@ ativar a periodicidade.
 
 O sino da Central de pedidos consulta a caixa de notificações da conta da farmácia.
 O aviso imediato na fila aberta continua independente do e-mail.
+A ação **Marcar como lida** ignora acionamentos repetidos enquanto a solicitação
+está em andamento. Se a gravação falhar, o aviso permanece disponível para
+uma nova tentativa manual. O teste Flutter cobre esse cenário em 320 px.
 
 Antes de ativar em produção, validar o relay SMTP em homologação e publicar a
 versão compatível de `deploy/send-reset-email.php`. Agendar a execução periódica

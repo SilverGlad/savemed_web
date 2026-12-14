@@ -73,9 +73,21 @@ void main() {
     expect(service.readNotification, isNull);
     expect(find.text('Novo pedido #42'), findsOneWidget);
     expect(service.notificationUser, 12);
+    service.failNextMarkRead = true;
+    final mark = tester
+        .widget<IconButton>(find.widgetWithIcon(IconButton, Icons.done))
+        .onPressed!;
+    mark();
+    mark();
+    await tester.pumpAndSettle();
+    expect(service.markReadAttempts, 1);
+    expect(service.readNotification, isNull);
+    expect(find.text('Não foi possível marcar como lida.'), findsOneWidget);
+    expect(find.byTooltip('Marcar como lida'), findsOneWidget);
     await tester.tap(find.byTooltip('Marcar como lida'));
     await tester.pumpAndSettle();
     expect(service.readNotification, 42);
+    expect(service.markReadAttempts, 2);
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
     expect(
@@ -249,6 +261,8 @@ class _Service extends AdminService {
   int? readNotification;
   int notificationLoads = 0;
   bool failNextNotificationLoad = false;
+  bool failNextMarkRead = false;
+  int markReadAttempts = 0;
 
   @override
   Future<List<Map<String, dynamic>>> listNotifications(int userId) async {
@@ -268,7 +282,14 @@ class _Service extends AdminService {
   }
 
   @override
-  Future<void> markNotificationRead(int id) async => readNotification = id;
+  Future<void> markNotificationRead(int id) async {
+    markReadAttempts++;
+    if (failNextMarkRead) {
+      failNextMarkRead = false;
+      throw const ApiResponseException('Falha temporaria.', 503);
+    }
+    readNotification = id;
+  }
 
   List<CustomerOrder> orders = [
     order(1),

@@ -376,6 +376,7 @@ class _OrderNotificationsDialog extends StatefulWidget {
 }
 
 class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
+  final _markingRead = <int>{};
   late var _items = widget.service.listNotifications(widget.userId);
 
   @override
@@ -420,7 +421,9 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
                       : IconButton(
                           icon: const Icon(Icons.done),
                           tooltip: 'Marcar como lida',
-                          onPressed: () => _markRead(item['ID'] as int),
+                          onPressed: _markingRead.contains(item['ID'])
+                              ? null
+                              : () => _markRead(item['ID'] as int),
                         ),
                 ),
             ],
@@ -443,6 +446,8 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
   }
 
   Future<void> _markRead(int id) async {
+    if (!_markingRead.add(id)) return;
+    setState(() {});
     try {
       await widget.service.markNotificationRead(id);
       if (mounted) _reload();
@@ -452,6 +457,8 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
           const SnackBar(content: Text('Não foi possível marcar como lida.')),
         );
       }
+    } finally {
+      if (mounted) setState(() => _markingRead.remove(id));
     }
   }
 }
