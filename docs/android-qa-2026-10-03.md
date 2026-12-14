@@ -2,6 +2,15 @@
 
 ## Device validation from GitHub Actions
 
+Verified reference: [run 49347211209](https://github.com/SilverGlad/savemed_web/actions/runs/49347211209)
+produced an APK with SHA-256
+`b553efb83045f46828dade22c02bd29c574d18ece8878bb402bf7466322dd302`.
+The downloaded file matched its checksum, package `com.bravelight.save_med`,
+version `1.1.0+7`, and Android Debug certificate. This artifact predates the
+notification dialog fix and was not installed on a device. Its packaged
+manifest confirms `allowBackup=false`, `debuggable=true` (expected for this
+artifact) and target SDK 36. These are not checks on a signed release build.
+
 Once the candidate workflow succeeds, download its
 `savemed-android-debug-<commit>` artifact from the run's Artifacts section.
 Use the run for the exact commit under review. Artifacts expire after seven days.

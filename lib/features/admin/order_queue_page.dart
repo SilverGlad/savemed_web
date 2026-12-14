@@ -394,7 +394,18 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
             );
           }
           if (snapshot.hasError) {
-            return const Text('Não foi possível carregar os avisos.');
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Não foi possível carregar os avisos.'),
+                TextButton.icon(
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Tentar novamente'),
+                ),
+              ],
+            );
           }
           final items = snapshot.data!;
           if (items.isEmpty) return const Text('Nenhuma notificação.');
@@ -425,14 +436,16 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
     ],
   );
 
+  void _reload() {
+    setState(() {
+      _items = widget.service.listNotifications(widget.userId);
+    });
+  }
+
   Future<void> _markRead(int id) async {
     try {
       await widget.service.markNotificationRead(id);
-      if (mounted) {
-        setState(() {
-          _items = widget.service.listNotifications(widget.userId);
-        });
-      }
+      if (mounted) _reload();
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.maybeOf(context)?.showSnackBar(

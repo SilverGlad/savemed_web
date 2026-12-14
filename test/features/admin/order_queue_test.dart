@@ -53,7 +53,7 @@ void main() {
         'PHARMACY_ID': 5,
       });
     addTearDown(auth.dispose);
-    final service = _Service();
+    final service = _Service()..failNextNotificationLoad = true;
     await tester.pumpWidget(
       ChangeNotifierProvider.value(
         value: auth,
@@ -65,6 +65,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Notificações de pedidos'));
     await tester.pumpAndSettle();
+    expect(find.text('Não foi possível carregar os avisos.'), findsOneWidget);
+    await tester.tap(find.text('Tentar novamente'));
+    await tester.pumpAndSettle();
+    expect(service.notificationLoads, 2);
+    expect(service.readNotification, isNull);
     expect(find.text('Novo pedido #42'), findsOneWidget);
     expect(service.notificationUser, 12);
     await tester.tap(find.byTooltip('Marcar como lida'));
@@ -238,10 +243,17 @@ void main() {
 class _Service extends AdminService {
   int? notificationUser;
   int? readNotification;
+  int notificationLoads = 0;
+  bool failNextNotificationLoad = false;
 
   @override
   Future<List<Map<String, dynamic>>> listNotifications(int userId) async {
     notificationUser = userId;
+    notificationLoads++;
+    if (failNextNotificationLoad) {
+      failNextNotificationLoad = false;
+      throw const ApiResponseException('Falha temporária.', 503);
+    }
     return [
       {
         'ID': 42,
