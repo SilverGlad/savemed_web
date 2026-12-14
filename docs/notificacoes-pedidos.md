@@ -28,7 +28,11 @@ tentativa após dez minutos em caso de falha; uma interrupção entre a aceitaç
 SMTP e a gravação pode resultar em reenvio. Aceitação SMTP não confirma entrega
 na caixa. O sino não é uma notificação push do sistema.
 
-Validação local: a suíte de integração da API passou com 23 testes em
+Validação local: a suíte de integração da API passou com 26 testes em
 PostgreSQL descartável. O cenário de avisos persiste um pedido pago, simula
 falha SMTP, confirma que outra farmácia não recebe o aviso e verifica que a
-nova tentativa não duplica a notificação. O envio real segue pendente.
+nova tentativa não duplica a notificação. O teste HTTP (API `6bd7503`)
+também confirma que outra farmácia recebe `403` ao listar avisos da conta
+destinatária ou marcar um deles como lido, sem alterar o registro. A conta
+destinatária consegue listar o aviso e alterar seu estado para lido.
+O envio real pelo relay segue pendente.
