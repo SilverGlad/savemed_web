@@ -23,9 +23,10 @@ async function main() {
           destination.pathname === '/api/users/login' && request.method() === 'POST') {
         attempts.push({ url: destination.href, body: request.postData() });
         if (attempts.length === 2) return route.abort('internetdisconnected');
+        const unauthorized = attempts.length === 4;
         const supportCode = `qa-browser-503-${attempts.length}`;
         return route.fulfill({
-          status: 503,
+          status: unauthorized ? 401 : 503,
           contentType: 'application/json',
           headers: {
             'access-control-allow-origin': '*',
@@ -59,6 +60,11 @@ async function main() {
     await announcement.filter({ hasText: 'qa-browser-503-3' })
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 3);
+    await login.click();
+    await announcement.filter({ hasText: 'Email ou senha incorretos' })
+      .first().waitFor({ state: 'attached' });
+    assert.equal(attempts.length, 4);
+    assert.equal(await page.getByText(/qa-browser-503-4/).count(), 0);
     assert.ok(attempts[0].body !== null && attempts.every(({ body }) => body === attempts[0].body),
       'Manual retry should preserve the form data');
     if (expectedLoginUrl) {
