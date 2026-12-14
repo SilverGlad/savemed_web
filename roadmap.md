@@ -1325,6 +1325,8 @@ Rechecagem em 02/10/2026: o bundle versionado já está publicado e ativo, mas a
 - [x] Tratar estorno confirmado na tela de pagamento: interromper a consulta
   periódica, ocultar o código Pix anterior e bloquear nova cobrança do pedido.
   Testes Flutter simulam estorno durante consulta Pix e conciliação de cartão.
+- [x] Exibir o código Pix retornado com `success: true` e `status: pending`,
+  sem liberar nova cobrança enquanto a confirmação estiver pendente.
 - [x] Corrigir regressão ao redimensionar o carrinho; endereço e modalidade de entrega são preservados entre layouts mobile e desktop, cobertos por testes.
 - [x] Manter placeholders de produto/categoria visíveis durante o carregamento de imagens no catálogo, categorias, carrinho e busca; exibir fallback em erro. Os fallbacks do carrinho e da busca são cobertos com URL inválida e sem exceção visível.
 - Esta rodada foi apenas de identificação e registro; os itens novos permanecem pendentes, sem alteração ou publicação de interface.

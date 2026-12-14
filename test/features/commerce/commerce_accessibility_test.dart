@@ -1518,7 +1518,7 @@ class _PendingPaymentController extends PaymentController {
         card['holderName'] == 'TESTE' &&
         card['cvv'] == '123';
     if (method == PaymentMethod.pix) {
-      return {'success': true, 'qr_code': 'fixture-pix-code'};
+      return {'success': true, 'status': 'pending', 'qr_code': 'fixture-pix-code'};
     }
     return {'success': false, 'status': 'pending', 'code': 'PAYMENT_PENDING'};
   }

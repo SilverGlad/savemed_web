@@ -420,6 +420,23 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
 
     if (!context.mounted) return;
 
+    final pixCode = result['qr_code'];
+    if (_method == PaymentMethod.pix &&
+        result['success'] == true &&
+        pixCode is String &&
+        pixCode.trim().isNotEmpty &&
+        (result['status'] == null ||
+            result['status'] == 'pending' ||
+            result['status'] == 'waiting_payment')) {
+      setState(() {
+        _paymentPending = true;
+        _pixGenerated = true;
+        _pixQrCode = pixCode;
+      });
+      _startPaymentPolling();
+      return;
+    }
+
     if (result['status'] == 'pending' || result['code'] == 'PAYMENT_PENDING') {
       setState(() => _paymentPending = true);
       _startPaymentPolling();
@@ -427,16 +444,6 @@ class _PaymentPageState extends State<PaymentPage> with WidgetsBindingObserver {
     }
 
     if (result['success'] == true) {
-      if (_method == PaymentMethod.pix) {
-        setState(() {
-          _paymentPending = true;
-          _pixGenerated = true;
-          _pixQrCode = result['qr_code'];
-        });
-        _startPaymentPolling();
-        return;
-      }
-
       if (result['status'] != 'paid') {
         setState(() => _paymentPending = true);
         _startPaymentPolling();
