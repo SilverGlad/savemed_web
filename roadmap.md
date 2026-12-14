@@ -130,9 +130,17 @@ app e e-mail para administradores ativos da farmácia após a gravação de
 pagamento confirmado. Os testes cobrem chamada repetida, atualização
 concorrente, confirmação não gravada e pedido legado sem farmácia, sem
 disparo indevido. Uma falha simulada no relay não impede o aviso no app.
-O envio ainda não tem fila
-durável: falhas parciais são registradas, sem nova tentativa automática.
-Faltam homologação de entrega e publicação.
+No modo imediato, falhas parciais são registradas sem nova tentativa.
+O job local de reenvio requer `ORDER_ALERTS_MODE=job` e
+`ORDER_ALERTS_SINCE`; o mesmo modo na API desabilita o disparo imediato.
+No PostgreSQL descartável, os 26 testes de integração passaram. Com
+modo `job`, a chamada imediata não criou aviso; o job criou um só aviso
+para a farmácia correta e repetiu o e-mail após falha simulada.
+Na troca de modo, não iniciar o job enquanto revisões com disparo imediato
+ainda estiverem processando pagamentos. Conferir os pedidos próximos à data
+de corte antes de executar: um corte anterior pode repetir avisos já enviados,
+e um corte posterior pode deixar pedidos sem aviso. Faltam validar essa
+transição no Cloud Run e confirmar a entrega real antes de publicar.
 
 Para compilar contra uma API de homologação, use
 `flutter build web --release --base-href /savemed/ --no-web-resources-cdn --output build/web-qa --dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api`,
@@ -170,7 +178,10 @@ aparelho continuam pendentes.
   receber tráfego antes de o banco estar pronto. A revisão `00092-miy` usa
   TCP em `8080`; `server.js` abre a porta antes de inicializar o banco, e
   `/health` só retorna 200 depois de `database_initialized`.
-  Em uma revisão sem tráfego, com a mesma imagem e escala, testar
+  Primeiro testar com banco isolado de homologação. Uma revisão sem tráfego
+  ainda inicializa a aplicação, que executa sincronização e migrações no
+  banco configurado; não usar o banco de produção para este ensaio.
+  Em uma revisão sem tráfego público, com a mesma imagem e escala, testar
   `httpGet.path=/health,httpGet.port=8080,periodSeconds=3,timeoutSeconds=2,failureThreshold=20`.
   Repetir partidas a frio e verificar duração, resultado de uma solicitação
   de login de homologação e comportamento se o banco não ficar pronto no
