@@ -22,6 +22,7 @@ async function main() {
       if (!request.isNavigationRequest() &&
           destination.pathname === '/api/users/login' && request.method() === 'POST') {
         attempts.push({ url: destination.href, body: request.postData() });
+        if (attempts.length === 2) return route.abort('internetdisconnected');
         const supportCode = `qa-browser-503-${attempts.length}`;
         return route.fulfill({
           status: 503,
@@ -49,11 +50,16 @@ async function main() {
     await announcement.filter({ hasText: 'qa-browser-503-1' })
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 1);
-    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-    await announcement.filter({ hasText: 'qa-browser-503-2' })
+    const login = page.getByRole('button', { name: 'Entrar', exact: true });
+    await login.click();
+    await announcement.filter({ hasText: 'Verifique sua internet' })
       .first().waitFor({ state: 'attached' });
     assert.equal(attempts.length, 2);
-    assert.ok(attempts[0].body !== null && attempts[0].body === attempts[1].body,
+    await login.click();
+    await announcement.filter({ hasText: 'qa-browser-503-3' })
+      .first().waitFor({ state: 'attached' });
+    assert.equal(attempts.length, 3);
+    assert.ok(attempts[0].body !== null && attempts.every(({ body }) => body === attempts[0].body),
       'Manual retry should preserve the form data');
     if (expectedLoginUrl) {
       assert.ok(attempts.every(({ url }) => url === expectedLoginUrl),
