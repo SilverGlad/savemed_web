@@ -1,0 +1,103 @@
+name: Frontend CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master, codex/merge-d-drive-20260812]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/codex/merge-d-drive-20260812' }}
+
+jobs:
+  validate:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Provide ZIP extraction for Flutter setup
+        shell: bash
+        run: |
+          if ! command -v unzip >/dev/null; then
+            bin="$RUNNER_TEMP/savemed-tools"
+            mkdir -p "$bin"
+            cat > "$bin/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          [[ "$#" == 5 && "$1" == -q && "$2" == -o && "$4" == -d ]]
+          mkdir -p "$5"
+          export SAVEMED_ZIP_SOURCE="$(cygpath -aw "$3")"
+          export SAVEMED_ZIP_DESTINATION="$(cygpath -aw "$5")"
+          pwsh -NoProfile -Command 'Expand-Archive -LiteralPath $env:SAVEMED_ZIP_SOURCE -DestinationPath $env:SAVEMED_ZIP_DESTINATION -Force -ErrorAction Stop'
+          EOF
+            chmod +x "$bin/unzip"
+            cygpath -w "$bin" >> "$GITHUB_PATH"
+          fi
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.41.4
+      - run: flutter pub get --enforce-lockfile
+      - name: Check Pub security advisories
+        run: dart run scripts/check_pub_advisories.dart
+      - run: dart format --output=none --set-exit-if-changed lib test scripts
+      - run: flutter analyze
+      - run: flutter test --concurrency=1
+      - name: Verify the isolated API build configuration
+        run: flutter test --dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api test/core/api/api_environment_test.dart
+      - run: flutter build web --release --base-href /savemed/ --no-web-resources-cdn
+      - name: Test web entrypoint fingerprinting
+        shell: pwsh
+        run: ./scripts/test_fingerprint_web_entrypoint.ps1
+      - name: Fingerprint the Flutter web entrypoint for immutable caching
+        shell: pwsh
+        run: ./scripts/fingerprint_web_entrypoint.ps1 -WebRoot build/web
+      - name: Compile Android debug APK
+        run: flutter build apk --debug
+      - name: Verify Android APK security settings
+        shell: pwsh
+        run: ./scripts/verify_android_apk.ps1 -Apk build/app/outputs/flutter-apk/app-debug.apk
+      - name: Record debug APK SHA-256
+        shell: pwsh
+        run: |
+          $apk = 'build/app/outputs/flutter-apk/app-debug.apk'
+          $hash = (Get-FileHash -LiteralPath $apk -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$apk.sha256" -Value "$hash  app-debug.apk" -Encoding ascii
+      - name: Keep debug APK for device testing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: savemed-android-debug-${{ github.sha }}
+          path: |
+            build/app/outputs/flutter-apk/app-debug.apk
+            build/app/outputs/flutter-apk/app-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+  browser-semantics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: 3.41.4
+      - run: flutter pub get --enforce-lockfile
+      - name: Test auth, registration and pharmacy administration in Chrome
+        run: >-
+          flutter test --platform chrome test/widget_test.dart
+          test/features/admin/order_queue_test.dart
+          test/features/admin/pharmacy_operation_test.dart
+          test/features/auth/password_recovery_test.dart
+          test/features/auth/registration_flow_test.dart
+          test/features/home/home_header_test.dart
+      - name: Test pharmacy switch confirmation in Chrome
+        run: >-
+          flutter test --platform chrome
+          test/features/commerce/commerce_accessibility_test.dart
+          --plain-name 'changing pharmacy requires confirmation'
