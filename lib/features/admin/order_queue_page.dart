@@ -391,7 +391,8 @@ class _OrderNotificationsDialog extends StatefulWidget {
 
 class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
   final _markingRead = <int>{};
-  late var _items = widget.service.listNotifications(widget.userId);
+  late var _items = _loadItems();
+  bool _loading = true;
   bool get _sessionIsCurrent =>
       widget.auth.token == widget.token &&
       widget.auth.user?.id == widget.userId;
@@ -408,7 +409,9 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
         const Expanded(child: Text('Notificações')),
         IconButton(
           tooltip: 'Atualizar notificações',
-          onPressed: _sessionIsCurrent ? _reload : null,
+          onPressed: _sessionIsCurrent && !_loading && _markingRead.isEmpty
+              ? _refresh
+              : null,
           icon: const Icon(Icons.refresh),
         ),
       ],
@@ -437,7 +440,7 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
                     children: [
                       const Text('Não foi possível carregar os avisos.'),
                       TextButton.icon(
-                        onPressed: _reload,
+                        onPressed: _refresh,
                         icon: const Icon(Icons.refresh),
                         label: const Text('Tentar novamente'),
                       ),
@@ -475,15 +478,28 @@ class _OrderNotificationsState extends State<_OrderNotificationsDialog> {
     ],
   );
 
+  void _refresh() {
+    if (_markingRead.isEmpty) _reload();
+  }
+
   void _reload() {
-    if (!_sessionIsCurrent) return;
+    if (!_sessionIsCurrent || _loading) return;
     setState(() {
-      _items = widget.service.listNotifications(widget.userId);
+      _loading = true;
+      _items = _loadItems();
     });
   }
 
+  Future<List<Map<String, dynamic>>> _loadItems() async {
+    try {
+      return await widget.service.listNotifications(widget.userId);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   Future<void> _markRead(int id) async {
-    if (!_sessionIsCurrent || !_markingRead.add(id)) return;
+    if (!_sessionIsCurrent || _loading || !_markingRead.add(id)) return;
     setState(() {});
     try {
       await widget.service.markNotificationRead(id);
