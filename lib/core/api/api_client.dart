@@ -5,8 +5,12 @@ import 'package:flutter/foundation.dart';
 import '../storage/token_storage.dart';
 
 class ApiClient {
-  static const String baseUrl =
-      'https://api-savemed-146487220267.southamerica-east1.run.app/api';
+  static const String _configuredBaseUrl = String.fromEnvironment(
+    'SAVEMED_API_BASE_URL',
+  );
+  static const String baseUrl = _configuredBaseUrl == ''
+      ? 'https://api-savemed-146487220267.southamerica-east1.run.app/api'
+      : _configuredBaseUrl;
   static const Duration requestTimeout = Duration(seconds: 20);
   static const String appVersion = '1.1.0+7';
   static Future<void> Function()? _unauthorizedHandler;

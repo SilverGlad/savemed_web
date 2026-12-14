@@ -74,6 +74,11 @@ responderam 200, e `/api/users/me` sem sessão respondeu 401, com os cabeçalhos
 O preflight do login Web respondeu 204 e aceitou os cabeçalhos enviados pelo
 app. Essa checagem não executou login nem validou os binários das lojas.
 
+Para compilar contra uma API de homologação, use
+`--dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api`, trocando o
+exemplo pelo endereço de homologação, sem barra final. Sem a opção, o
+endereço de produção não muda. A URL faz parte do build e não é um segredo.
+
 - [ ] Homologar a sondagem HTTP de inicialização do Cloud Run para evitar
   receber tráfego antes de o banco estar pronto. A revisão `00092-miy` usa
   TCP em `8080`; `server.js` abre a porta antes de inicializar o banco, e
@@ -88,6 +93,12 @@ app. Essa checagem não executou login nem validou os binários das lojas.
   [Referência: sondagens de inicialização do Cloud Run](https://docs.cloud.google.com/run/docs/configuring/healthchecks).
 
 ## Identidade dos apps
+
+Na branch de revisão, `dart run scripts/check_pub_advisories.dart` não encontrou
+avisos OSV conhecidos para os 85 pacotes Pub consultados. A comparação com
+`f2e3104` não mostrou alterações em `pubspec.yaml`, `pubspec.lock`, `android/`
+ou `ios/`. Essas evidências não substituem validação em dispositivo nem
+garantem ausência de falhas nas dependências.
 
 A comparação com `origin/main` manteve os identificadores Android
 `com.bravelight.save_med` e iOS `com.bravelight.savemed`. A versão no

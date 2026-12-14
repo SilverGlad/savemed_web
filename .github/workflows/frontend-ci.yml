@@ -47,6 +47,8 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed lib test scripts
       - run: flutter analyze
       - run: flutter test --concurrency=1
+      - name: Verify the isolated API build configuration
+        run: flutter test --dart-define=SAVEMED_API_BASE_URL=https://qa.example.invalid/api test/core/api/api_environment_test.dart
       - run: flutter build web --release --base-href /savemed/ --no-web-resources-cdn
       - name: Test web entrypoint fingerprinting
         shell: pwsh
